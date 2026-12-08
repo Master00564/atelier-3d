@@ -134,6 +134,23 @@ class Scene:
         """Anything worth reading after the render (a measure, a check): lands in manifest.json."""
         _REPORT['notes'][key] = value
 
+    def export_glb(self, name='model', objects=None, draco=True, image_format='WEBP'):
+        """Writes <out>/<name>.glb for a page that shows the model live (three.js, <model-viewer>): Y up, modifiers
+        applied, Draco-compressed geometry, WebP textures. objects: what to export (default: every visible object).
+        glTF keeps only the Principled BSDF and image textures: procedural nodes must be baked first (bake_textures)."""
+        if objects is not None:
+            for o in [x for x in objects if x.type in ('CURVE', 'FONT')]:
+                to_mesh(o)                  # text and curves leave as meshes
+            for o in bpy.context.view_layer.objects:
+                o.select_set(o in objects or any(o in x.children_recursive for x in objects))
+        os.makedirs(self.out, exist_ok=True)
+        path = os.path.join(self.out, f'{name}.glb')
+        bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_apply=True, export_yup=True,
+                                  export_image_format=image_format, export_draco_mesh_compression_enable=draco,
+                                  use_selection=objects is not None, export_cameras=False, export_lights=False)
+        _REPORT['notes'][f'{name}.glb'] = f'{os.path.getsize(path) / 1e6:.2f} MB'
+        return path
+
     def motion_blur(self, shutter=0.5):
         self.sc.render.use_motion_blur = True
         self.sc.render.motion_blur_shutter = shutter
@@ -356,6 +373,63 @@ def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6
         nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal
         l.new(tex(maps['nor_gl'], True).outputs['Color'], nm.inputs['Color']); l.new(nm.outputs['Normal'], p.inputs['Normal'])
     return m, mix.inputs['Factor'], mix.inputs[7]   # material, blend factor (0 = texture), colour it blends to
+
+
+# ---------------------------------------------------------------- baking (for GLB models shown live in a page)
+def to_mesh(obj):
+    """Makes obj the only selected and active object and turns a text or curve into a mesh (same object, same name)."""
+    vl = bpy.context.view_layer
+    for o in vl.objects:
+        o.select_set(o == obj)
+    vl.objects.active = obj
+    if obj.type != 'MESH':
+        bpy.ops.object.convert(target='MESH')
+    return obj
+
+
+def bake(obj, size=1024, kind='COMBINED', samples=128, margin=8):
+    """Bakes what Cycles sees on obj into one image on a new UV map, then gives obj a single material showing it.
+    kind 'COMBINED': light, shadows, bounces and materials; the material becomes shadeless (KHR_materials_unlit), so the
+    page shows Blender's light without computing any (matte surfaces: rooms, floors, plinths; not mirrors or metal).
+    kind 'DIFFUSE': colour only (procedural materials made exportable); the material stays a Principled BSDF."""
+    sc, vl = bpy.context.scene, bpy.context.view_layer
+    sc.render.engine, sc.cycles.samples = 'CYCLES', samples
+    to_mesh(obj)
+    if obj.data.users > 1:
+        obj.data = obj.data.copy()          # shared meshes get their own UVs
+    uv = obj.data.uv_layers.new(name='bake')
+    obj.data.uv_layers.active, uv.active_render = uv, True
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.smart_project(island_margin=0.02)
+    bpy.ops.object.mode_set(mode='OBJECT')
+    img = bpy.data.images.new(f'{obj.name}_bake', size, size)
+    for m in obj.data.materials:
+        t = m.node_tree.nodes.new('ShaderNodeTexImage')
+        t.image = img
+        m.node_tree.nodes.active = t
+    if kind == 'DIFFUSE':
+        bpy.ops.object.bake(type='DIFFUSE', pass_filter={'COLOR'}, margin=margin, use_clear=True)
+    else:
+        bpy.ops.object.bake(type=kind, margin=margin, use_clear=True)
+    img.pack()                              # travels inside the .glb
+    m = bpy.data.materials.new(f'{obj.name}_baked')
+    n, l = m.node_tree.nodes, m.node_tree.links
+    tex = n.new('ShaderNodeTexImage')
+    tex.image = img
+    if kind == 'COMBINED':                  # glTF unlit pattern: camera ray mixes a transparent BSDF and an emission
+        for x in [x for x in n if x.type == 'BSDF_PRINCIPLED']:
+            n.remove(x)
+        out = next(x for x in n if x.type == 'OUTPUT_MATERIAL')
+        path, mix, tr, em = n.new('ShaderNodeLightPath'), n.new('ShaderNodeMixShader'), n.new('ShaderNodeBsdfTransparent'), n.new('ShaderNodeEmission')
+        l.new(tex.outputs['Color'], em.inputs['Color'])
+        l.new(path.outputs['Is Camera Ray'], mix.inputs['Fac'])
+        l.new(tr.outputs[0], mix.inputs[1]); l.new(em.outputs[0], mix.inputs[2]); l.new(mix.outputs[0], out.inputs['Surface'])
+    else:
+        l.new(tex.outputs['Color'], next(x for x in n if x.type == 'BSDF_PRINCIPLED').inputs['Base Color'])
+    obj.data.materials.clear()
+    obj.data.materials.append(m)
+    return img
 
 
 # ---------------------------------------------------------------- light and camera

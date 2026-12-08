@@ -24,5 +24,5 @@ if p.returncode or missing:
 Path('images').mkdir(exist_ok=True)
 for png in Path('png').glob('f*.png'):
     Image.open(png).convert('RGB').save(Path('images') / f'{png.stem}.webp', 'WEBP', quality=95, method=4)
-for rapport in Path('png').glob('b3d-*.json'):   # timings and notes of this machine, merged by assembler.py
+for rapport in [*Path('png').glob('b3d-*.json'), *Path('png').glob('*.glb')]:   # timings and notes (merged by assembler.py), GLB models
     (Path('images') / rapport.name).write_bytes(rapport.read_bytes())

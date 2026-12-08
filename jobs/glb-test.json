@@ -1,0 +1,14 @@
+{
+ "scene": "scenes/glb-test.py",
+ "nb_images": 1,
+ "images": "1",
+ "sortie": "glb",
+ "largeur": 1200,
+ "format": 1.7777777777777777,
+ "echantillons": 24,
+ "lots": 1,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796769495.160"
+}

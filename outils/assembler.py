@@ -1,7 +1,8 @@
 """Turns a job's rendered frames into what a site uses, plus planche.jpg (contact sheet to check) and manifest.json.
   images : <out>/<width>/i000.webp ... for each width (a scroll scene)
-  video  : <out>/desktop.mp4 (+ mobile.mp4, a 9:16 centre crop), poster.jpg (+ poster-mobile.jpg): a full-screen hero
-  boucle : <out>/boucle.mp4 + poster.jpg: a short silent loop for a section
+  video  : <out>/desktop.mp4 (+ mobile.mp4, a 9:16 centre crop), poster.webp (+ poster-mobile.webp): a full-screen hero
+  boucle : <out>/boucle.mp4 + poster.webp: a short silent loop for a section
+  glb    : <out>/<name>.glb exported by the scene, with planche.jpg of its preview frames
 Frames rendered at `fps_rendu` are motion-interpolated to `fps` after scaling (slow moves stay smooth for half the renders).
 Bitrate caps (kbit/s) keep the weight of the boutique's hero: 1920 px 1800, 608 x 1080 640.
 python3 outils/assembler.py jobs/<job>.json <frames_dir> <out_dir>"""
@@ -40,7 +41,7 @@ def poster(nom, crop=False):
     if crop:
         w = round(im.height * 9 / 16)
         im = im.crop(((im.width - w) // 2, 0, (im.width - w) // 2 + w, im.height)).resize((608, 1080), Image.LANCZOS)
-    im.save(out / nom, 'JPEG', quality=86, optimize=True, progressive=True)
+    im.save(out / nom, 'WEBP', quality=75, method=6)   # 1920 px ~97 KB, 608 x 1080 ~34 KB (boutique: 99 and 32 KB)
 
 
 def planche():
@@ -56,7 +57,12 @@ def planche():
 
 
 planche()
-if sortie == 'images':
+for glb in sorted(src.glob('*.glb')):   # models exported by the scene (s.export_glb), whatever the output kind
+    (out / glb.name).write_bytes(glb.read_bytes())
+    manifeste.setdefault('modeles', {})[glb.name] = round(glb.stat().st_size / 1e6, 2)
+if sortie == 'glb':
+    pass
+elif sortie == 'images':
     jeux = job.get('jeux', [[1600, 82], [960, 76]])
     for largeur, qualite in jeux:
         d = out / str(largeur)
@@ -69,16 +75,16 @@ if sortie == 'images':
     manifeste.update(jeux=[l for l, _ in jeux], nommage='<largeur>/i000.webp')
 elif sortie == 'video':
     manifeste['duree_s'] = ffmpeg('desktop.mp4', f'scale={job.get("largeur", 1920)}:-2:flags=lanczos', job.get('crf', 25), job.get('maxrate', 1800))
-    poster('poster.jpg')
-    manifeste.update(video='desktop.mp4', poster='poster.jpg')
+    poster('poster.webp')
+    manifeste.update(video='desktop.mp4', poster='poster.webp')
     if job.get('mobile', True):
         ffmpeg('mobile.mp4', 'crop=trunc(ih*9/16/2)*2:ih,scale=608:1080:flags=lanczos', job.get('crf_mobile', 27), job.get('maxrate_mobile', 640))
-        poster('poster-mobile.jpg', crop=True)
-        manifeste.update(video_mobile='mobile.mp4', poster_mobile='poster-mobile.jpg')
+        poster('poster-mobile.webp', crop=True)
+        manifeste.update(video_mobile='mobile.mp4', poster_mobile='poster-mobile.webp')
 else:
     manifeste['duree_s'] = ffmpeg('boucle.mp4', f'scale={job.get("largeur", 1080)}:-2:flags=lanczos', job.get('crf', 26), job.get('maxrate', 1200))
-    poster('poster.jpg')
-    manifeste.update(video='boucle.mp4', poster='poster.jpg')
+    poster('poster.webp')
+    manifeste.update(video='boucle.mp4', poster='poster.webp')
 manifeste['poids_mo'] = {p.name: round(p.stat().st_size / 1e6, 2) for p in sorted(out.glob('*.mp4'))} or \
     {d.name: round(sum(f.stat().st_size for f in d.iterdir()) / 1e6, 1) for d in sorted(out.iterdir()) if d.is_dir()}
 (out / 'manifest.json').write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding='utf-8')
