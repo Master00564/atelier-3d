@@ -137,7 +137,7 @@ class Scene:
     def export_glb(self, name='model', objects=None, draco=True, image_format='WEBP'):
         """Writes <out>/<name>.glb for a page that shows the model live (three.js, <model-viewer>): Y up, modifiers
         applied, Draco-compressed geometry, WebP textures. objects: what to export (default: every visible object).
-        glTF keeps only the Principled BSDF and image textures: procedural nodes must be baked first (bake_textures)."""
+        glTF keeps only the Principled BSDF and image textures: procedural nodes must be baked first (b3d.bake)."""
         if objects is not None:
             for o in [x for x in objects if x.type in ('CURVE', 'FONT')]:
                 to_mesh(o)                  # text and curves leave as meshes
@@ -172,7 +172,7 @@ class Scene:
             c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
             c.denoising_input_passes, c.denoising_prefilter, c.denoising_quality = 'RGB_ALBEDO_NORMAL', 'ACCURATE', 'HIGH'
             c.use_animated_seed = True   # noise changes every frame: no fixed pattern for the denoiser to smear
-            c.use_guiding = True         # path guiding (CPU only): cleaner indirect light through windows
+            c.use_guiding = os.environ.get('B3D_GUIDING', '1') == '1'   # path guiding (CPU only): cleaner indirect light
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:
@@ -229,6 +229,7 @@ def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True):
 
 # ---------------------------------------------------------------- geometry
 def box(name, center, size, mat=None):
+    """A box of size (x, y, z) metres centred on `center`, faces pointing out: walls, frames, furniture blocks."""
     me = bpy.data.meshes.new(name)
     x, y, z = (s / 2 for s in size)
     me.from_pydata([(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)], [],
@@ -257,6 +258,7 @@ def sweep(mat, width=14.0, depth=8.0, height=7.0, radius=2.5, y=2.0):
 
 
 def empty(name, location=(0, 0, 0)):
+    """An empty: a parent, a camera or light target."""
     o = bpy.data.objects.new(name, None)
     o.location = location
     bpy.context.scene.collection.objects.link(o)
@@ -264,7 +266,7 @@ def empty(name, location=(0, 0, 0)):
 
 
 def herringbone(xmin, xmax, ymin, ymax, mat, plank=(0.42, 0.07, 0.016), gap=0.0025, z=0.0):
-    """Bâtons rompus: a list of (object, centre) planks covering the rectangle, at ±45°.
+    """Herringbone (bâtons rompus): the plank objects covering the rectangle at ±45°, sharing one mesh.
     Staircases of a horizontal plank H_k and a vertical one V_k in a frame turned 45°, repeated along (L, -L)."""
     L, W, ep = plank
     proto = bpy.data.meshes.new('plank')

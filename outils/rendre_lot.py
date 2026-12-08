@@ -11,7 +11,8 @@ from PIL import Image
 
 job, lot, blender = json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2], sys.argv[3]
 env = dict(os.environ, B3D_LIB=str(Path('lib').resolve()), B3D_ASSETS=str(Path('assets').resolve()),
-           B3D_SAMPLES=str(job.get('echantillons', 24)), B3D_ENGINE=job.get('moteur', 'cycles'))
+           B3D_SAMPLES=str(job.get('echantillons', 128)), B3D_ENGINE=job.get('moteur', 'cycles'),
+           B3D_GUIDING='1' if job.get('guidage', True) else '0')
 cmd = [blender, '-b', '--factory-startup', '--python-exit-code', '1', '-P', job['scene'], '--', 'png', lot,
        str(job.get('largeur', 1920)), str(job.get('format', 16 / 9))]
 with subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1) as p:

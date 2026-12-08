@@ -86,7 +86,6 @@ io_lottie_export
 # Web export and baking
 web3d_asset_compiler
 br3f
-lodify_optimizer
 bake_to_single_material
 mat_baker
 thebetterbaker
