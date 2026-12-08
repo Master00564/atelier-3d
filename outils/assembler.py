@@ -1,0 +1,78 @@
+"""Turns a job's rendered frames into what a site uses, plus planche.jpg (contact sheet to check) and manifest.json.
+  images : <out>/<width>/i000.webp ... for each width (a scroll scene)
+  video  : <out>/desktop.mp4 (+ mobile.mp4, a 9:16 centre crop), poster.jpg (+ poster-mobile.jpg): a full-screen hero
+  boucle : <out>/boucle.mp4 + poster.jpg: a short silent loop for a section
+Frames rendered at `fps_rendu` are motion-interpolated to `fps` after scaling (slow moves stay smooth for half the renders).
+Bitrate caps (kbit/s) keep the weight of the boutique's hero: 1920 px 1800, 608 x 1080 640.
+python3 outils/assembler.py jobs/<job>.json <frames_dir> <out_dir>"""
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+job, src, out = json.load(open(sys.argv[1], encoding='utf-8')), Path(sys.argv[2]), Path(sys.argv[3])
+out.mkdir(parents=True, exist_ok=True)
+frames = sorted(src.glob('f*.webp'))
+sortie = job.get('sortie', 'images')
+manifeste = {'job': Path(sys.argv[1]).stem, 'envoye': job.get('envoye'), 'sortie': sortie, 'images_rendues': len(frames)}
+
+
+def ffmpeg(video, filtre, crf, maxrate):
+    fps_in, fps = job.get('fps_rendu', 12), job.get('fps', 24)
+    interp = f',minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1' if fps > fps_in else ''
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps_in), '-pattern_type', 'glob', '-i', str(src / 'f*.webp'),
+                    '-vf', filtre + interp + ',format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf),
+                    '-maxrate', f'{maxrate}k', '-bufsize', f'{2 * maxrate}k', '-movflags', '+faststart', str(out / video)], check=True)
+    return round(len(frames) / fps_in, 1)
+
+
+def poster(nom, crop=False):
+    im = Image.open(frames[0]).convert('RGB')
+    if crop:
+        w = round(im.height * 9 / 16)
+        im = im.crop(((im.width - w) // 2, 0, (im.width - w) // 2 + w, im.height)).resize((608, 1080), Image.LANCZOS)
+    im.save(out / nom, 'JPEG', quality=86, optimize=True, progressive=True)
+
+
+def planche():
+    """Up to 12 frames spread over the job, 480 px wide: one image to check them all."""
+    pick = list(dict.fromkeys(frames[round(i * (len(frames) - 1) / 11)] for i in range(12))) if len(frames) > 12 else frames
+    ims = [Image.open(f).convert('RGB') for f in pick]
+    w, h, cols = 480, round(480 * ims[0].height / ims[0].width), min(4, len(ims))
+    sheet = Image.new('RGB', (cols * w, -(-len(ims) // cols) * h), 'white')
+    for i, im in enumerate(ims):
+        sheet.paste(im.resize((w, h), Image.LANCZOS), ((i % cols) * w, (i // cols) * h))
+    sheet.save(out / 'planche.jpg', 'JPEG', quality=84)
+    manifeste['planche'] = [f.stem for f in pick]
+
+
+planche()
+if sortie == 'images':
+    jeux = job.get('jeux', [[1600, 82], [960, 76]])
+    for largeur, qualite in jeux:
+        d = out / str(largeur)
+        d.mkdir(exist_ok=True)
+        for i, f in enumerate(frames):
+            im = Image.open(f).convert('RGB')
+            if im.width != largeur:
+                im = im.resize((largeur, round(im.height * largeur / im.width)), Image.LANCZOS)
+            im.save(d / f'i{i:03d}.webp', 'WEBP', quality=qualite, method=6)
+    manifeste.update(jeux=[l for l, _ in jeux], nommage='<largeur>/i000.webp')
+elif sortie == 'video':
+    manifeste['duree_s'] = ffmpeg('desktop.mp4', f'scale={job.get("largeur", 1920)}:-2:flags=lanczos', job.get('crf', 25), job.get('maxrate', 1800))
+    poster('poster.jpg')
+    manifeste.update(video='desktop.mp4', poster='poster.jpg')
+    if job.get('mobile', True):
+        ffmpeg('mobile.mp4', 'crop=trunc(ih*9/16/2)*2:ih,scale=608:1080:flags=lanczos', job.get('crf_mobile', 27), job.get('maxrate_mobile', 640))
+        poster('poster-mobile.jpg', crop=True)
+        manifeste.update(video_mobile='mobile.mp4', poster_mobile='poster-mobile.jpg')
+else:
+    manifeste['duree_s'] = ffmpeg('boucle.mp4', f'scale={job.get("largeur", 1080)}:-2:flags=lanczos', job.get('crf', 26), job.get('maxrate', 1200))
+    poster('poster.jpg')
+    manifeste.update(video='boucle.mp4', poster='poster.jpg')
+manifeste['poids_mo'] = {p.name: round(p.stat().st_size / 1e6, 2) for p in sorted(out.glob('*.mp4'))} or \
+    {d.name: round(sum(f.stat().st_size for f in d.iterdir()) / 1e6, 1) for d in sorted(out.iterdir()) if d.is_dir()}
+(out / 'manifest.json').write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding='utf-8')
+print(json.dumps(manifeste, ensure_ascii=False))

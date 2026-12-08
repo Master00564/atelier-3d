@@ -1,0 +1,339 @@
+"""b3d: the building blocks of a Blender scene written in Python (runs inside Blender 5.3.1, `import b3d`).
+
+A scene script imports this module, builds its set with the helpers, animates it, then calls `scene.render()`:
+
+    import sys, os; sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(__file__)))
+    import b3d
+    s = b3d.Scene(frames=160)
+    oak = b3d.pbr('oak_veneer_01', scale=1.0)
+    ...
+    s.render()
+
+Command line (local or on the render machines):  blender -b --factory-startup -P scene.py -- <out_dir> <all|none|1,60,160> <width> [aspect]
+Environment: B3D_ASSETS (asset cache, default ./assets), B3D_ENGINE (cycles | eevee, default cycles),
+B3D_SAMPLES (Cycles samples, default 24, always denoised).
+Assets come from Poly Haven (CC0) through its public API and are cached; nothing private is ever needed.
+"""
+import json
+import math
+import os
+import random
+import sys
+import urllib.request
+from mathutils import Vector
+
+import bpy
+
+ASSETS = os.environ.get('B3D_ASSETS', os.path.join(os.getcwd(), 'assets'))
+_API = 'https://api.polyhaven.com'
+
+
+# ---------------------------------------------------------------- assets (Poly Haven, CC0, cached)
+def _get(url):
+    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'b3d-scene-builder'}), timeout=60)
+
+
+def _save(url, base, rel):
+    dest = os.path.join(base, rel)
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    with _get(url) as r, open(dest, 'wb') as f:
+        f.write(r.read())
+    return rel
+
+
+def asset(kind, ident, res='2k'):
+    """Path of a Poly Haven asset, downloaded once into the cache (relative names kept, so the cache can move).
+    kind: 'texture' -> dict of maps {Diffuse, nor_gl, Rough} ; 'hdri' -> .hdr path ; 'model' -> .gltf path."""
+    base = os.path.join(ASSETS, ident)
+    marque = os.path.join(base, f'.{kind}-{res}.json')
+    if not os.path.exists(marque):
+        files = json.load(_get(f'{_API}/files/{ident}'))
+        if kind == 'hdri':
+            rel = _save(files['hdri'][res]['hdr']['url'], base, f'{ident}_{res}.hdr')
+        elif kind == 'model':
+            e = files['gltf'][res]['gltf']
+            rel = _save(e['url'], base, f'{ident}.gltf')
+            for chemin, inc in e.get('include', {}).items():
+                _save(inc['url'], base, chemin)
+        else:
+            rel = {}
+            for carte in ('Diffuse', 'nor_gl', 'Rough'):
+                if carte in files:
+                    e = files[carte][res].get('jpg') or files[carte][res]['png']
+                    rel[carte] = _save(e['url'], base, os.path.basename(e['url']))
+        json.dump(rel, open(marque, 'w'))
+    rel = json.load(open(marque))
+    return {k: os.path.join(base, v) for k, v in rel.items()} if isinstance(rel, dict) else os.path.join(base, rel)
+
+
+def extension(ident):
+    """Enables an extension from extensions.blender.org installed on the machines (job key `extensions`)."""
+    bpy.ops.preferences.addon_enable(module=f'bl_ext.blender_org.{ident}')
+
+
+# ---------------------------------------------------------------- scene
+class Scene:
+    """Clears the file, reads the command line, sets the timeline and the render; render() writes f001.png..."""
+
+    def __init__(self, frames=160, fps=24, seed=7, exposure=-0.4):
+        a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+        self.out = a[0] if a else os.path.join(os.getcwd(), 'rendu')
+        self.which = a[1] if len(a) > 1 else 'none'
+        self.width = int(a[2]) if len(a) > 2 else 1600
+        self.aspect = float(a[3]) if len(a) > 3 else 16 / 9
+        self.frames = frames
+        random.seed(seed)
+        for o in list(bpy.data.objects):
+            bpy.data.objects.remove(o, do_unlink=True)
+        self.sc = sc = bpy.context.scene
+        sc.frame_start, sc.frame_end, sc.render.fps = 1, frames, fps
+        sc.world = bpy.data.worlds.new('world')
+        vs = sc.view_settings
+        vs.view_transform, vs.exposure = 'AgX', exposure
+        for look in ('AgX - Medium High Contrast', 'Medium High Contrast'):
+            try:
+                vs.look = look
+                break
+            except TypeError:
+                continue
+
+    def motion_blur(self, shutter=0.5):
+        self.sc.render.use_motion_blur = True
+        self.sc.render.motion_blur_shutter = shutter
+
+    def render(self):
+        sc, r = self.sc, self.sc.render
+        r.resolution_x, r.resolution_y, r.resolution_percentage = self.width, round(self.width / self.aspect), 100
+        r.image_settings.file_format = 'PNG'
+        if os.environ.get('B3D_ENGINE', 'cycles') == 'eevee':
+            r.engine = 'BLENDER_EEVEE'
+            for k, v in (('taa_render_samples', 64), ('use_raytracing', True), ('use_shadows', True)):
+                if hasattr(sc.eevee, k):
+                    setattr(sc.eevee, k, v)
+        else:
+            r.engine = 'CYCLES'
+            sc.cycles.samples = int(os.environ.get('B3D_SAMPLES', '24'))
+            sc.cycles.use_denoising = True
+            prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
+            for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
+                try:
+                    prefs.compute_device_type = t
+                except TypeError:
+                    continue
+                prefs.get_devices()
+                gpu = any(d.type != 'CPU' for d in prefs.devices)
+                if gpu:
+                    break
+            for d in prefs.devices:
+                d.use = d.type != 'CPU'
+            sc.cycles.device = 'GPU' if gpu else 'CPU'
+        print('b3d', r.engine, getattr(sc.cycles, 'device', ''), sc.view_settings.look, f'{r.resolution_x}x{r.resolution_y}', flush=True)
+        frames = range(1, self.frames + 1) if self.which == 'all' else [] if self.which == 'none' else [int(v) for v in self.which.split(',')]
+        os.makedirs(self.out, exist_ok=True)
+        for fr in frames:
+            sc.frame_set(fr)
+            r.filepath = os.path.join(self.out, f'f{fr:03d}.png')
+            bpy.ops.render.render(write_still=True)
+            print('rendu', fr, flush=True)
+
+
+# ---------------------------------------------------------------- animation
+def key(target, path, values):
+    """values: [(frame, value), ...]; target is an object, a light, or a node socket (path 'default_value').
+    Blender's default Bezier keys already ease in and out."""
+    for fr, v in values:
+        setattr(target, path, v)
+        target.keyframe_insert(path, frame=fr)
+
+
+def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True):
+    """Hidden until `frame`, then arrives: 'grow' (rises from the floor), 'stretch' (unrolls along its length, for
+    planks and boards), 'drop' (falls into place), 'pop' (scales up from nothing)."""
+    parts = [obj] + (list(obj.children_recursive) if children else [])
+    for o in parts:
+        for fr, h in ((1, True), (max(1, frame - 1), True), (frame, False)):
+            o.hide_render = h; o.keyframe_insert('hide_render', frame=fr)
+    base_loc, base_scale = obj.location.copy(), obj.scale.copy()
+    start_scale = {'grow': (base_scale.x, base_scale.y, 0.001), 'stretch': (base_scale.x * 0.05, base_scale.y, base_scale.z),
+                   'drop': base_scale * 0.92, 'pop': base_scale * 0.001}[mode]
+    start_loc = base_loc + Vector((0, 0, {'drop': lift, 'stretch': 0.03}.get(mode, 0)))
+    for fr, loc, scale in ((frame, start_loc, start_scale), (frame + length, base_loc, base_scale)):
+        obj.location, obj.scale = loc, scale
+        obj.keyframe_insert('location', frame=fr); obj.keyframe_insert('scale', frame=fr)
+
+
+# ---------------------------------------------------------------- geometry
+def box(name, center, size, mat=None):
+    me = bpy.data.meshes.new(name)
+    x, y, z = (s / 2 for s in size)
+    me.from_pydata([(-x, -y, -z), (x, -y, -z), (x, y, -z), (-x, y, -z), (-x, -y, z), (x, -y, z), (x, y, z), (-x, y, z)], [],
+                   [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    bpy.context.scene.collection.objects.link(ob)
+    if mat:
+        me.materials.append(mat)
+    return ob
+
+
+def empty(name, location=(0, 0, 0)):
+    o = bpy.data.objects.new(name, None)
+    o.location = location
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def herringbone(xmin, xmax, ymin, ymax, mat, plank=(0.42, 0.07, 0.016), gap=0.0025, z=0.0):
+    """Bâtons rompus: a list of (object, centre) planks covering the rectangle, at ±45°.
+    Staircases of a horizontal plank H_k and a vertical one V_k in a frame turned 45°, repeated along (L, -L)."""
+    L, W, ep = plank
+    proto = bpy.data.meshes.new('plank')
+    x, y, h = L / 2 - gap, W / 2 - gap, ep / 2
+    proto.from_pydata([(-x, -y, -h), (x, -y, -h), (x, y, -h), (-x, y, -h), (-x, -y, h), (x, -y, h), (x, y, h), (-x, y, h)], [],
+                      [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
+    proto.materials.append(mat)
+    s2, reach = math.sqrt(0.5), 2 * max(abs(xmin), abs(xmax), abs(ymin), abs(ymax)) + 1
+    out = []
+    for m in range(-int(reach / L) - 2, int(reach / L) + 3):
+        for k in range(-int(reach / W) - 2, int(reach / W) + 3):
+            for u, v, ang in ((k * W + L / 2 + m * L, k * W + W / 2 - m * L, 45), (k * W + L + W / 2 + m * L, k * W + W - L / 2 - m * L, 135)):
+                cx, cy = (u - v) * s2, (u + v) * s2
+                if xmin - 0.35 < cx < xmax + 0.35 and ymin - 0.35 < cy < ymax:
+                    ob = bpy.data.objects.new('plank', proto)
+                    bpy.context.scene.collection.objects.link(ob)
+                    ob.location = (cx, cy, z + h + 0.001)
+                    ob.rotation_euler = (0, 0, math.radians(ang))
+                    out.append(ob)
+    return out
+
+
+def model(ident, location, turn=0.0, res='1k'):
+    """A Poly Haven model (real-world scale) under one empty, placed and turned about Z (degrees)."""
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=asset('model', ident, res))
+    root = empty('model_' + ident, location)
+    for o in set(bpy.data.objects) - before - {root}:
+        if o.parent is None:
+            o.parent = root
+    root.rotation_euler.z = math.radians(turn)
+    return root
+
+
+def text3d(body, size=1.0, depth=0.08, bevel=0.01, mat=None, location=(0, 0, 0), font=None):
+    """Extruded 3D text (figures, a short word), centred on its location."""
+    cu = bpy.data.curves.new('text', 'FONT')
+    cu.body, cu.size, cu.extrude, cu.bevel_depth = body, size, depth, bevel
+    cu.align_x, cu.align_y = 'CENTER', 'CENTER'
+    if font:
+        cu.font = bpy.data.fonts.load(font, check_existing=True)
+    ob = bpy.data.objects.new('text', cu)
+    ob.location = location
+    bpy.context.scene.collection.objects.link(ob)
+    if mat:
+        cu.materials.append(mat)
+    return ob
+
+
+# ---------------------------------------------------------------- materials
+def _material(name):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    return m, nt.nodes, nt.links, next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+
+
+def color(name, rgba, rough=0.5, metallic=0.0):
+    m, _, _, p = _material(name)
+    p.inputs['Base Color'].default_value = rgba
+    p.inputs['Roughness'].default_value, p.inputs['Metallic'].default_value = rough, metallic
+    return m
+
+
+def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6), normal=0.5, res='2k', tint=None):
+    """A Poly Haven texture as a full material. per_object: each object shows another part of the sheet with a
+    slightly different value (planks, tiles). Returns (material, mix_socket) where mix_socket can blend to a paint."""
+    maps = asset('texture', ident, res)
+    m, n, l, p = _material(ident)
+    co, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (scale, scale, scale)
+    l.new(co.outputs['Object'], mp.inputs['Vector'])
+    if per_object:
+        info, off = n.new('ShaderNodeObjectInfo'), n.new('ShaderNodeCombineXYZ')
+        for i, f in ((0, 7.31), (1, 3.17)):
+            mul = n.new('ShaderNodeMath'); mul.operation = 'MULTIPLY'; mul.inputs[1].default_value = f
+            l.new(info.outputs['Random'], mul.inputs[0]); l.new(mul.outputs[0], off.inputs[i])
+        l.new(off.outputs[0], mp.inputs['Location'])
+        mp.inputs['Rotation'].default_value = (0, 0, math.radians(90))
+    def tex(path, data=False):
+        t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(path, check_existing=True)
+        if data:
+            t.image.colorspace_settings.name = 'Non-Color'
+        if box_projection and not per_object:
+            t.projection, t.projection_blend = 'BOX', 0.25
+        l.new(mp.outputs[0], t.inputs['Vector'])
+        return t
+    base = tex(maps['Diffuse']).outputs['Color']
+    if per_object or tint:
+        hs = n.new('ShaderNodeHueSaturation'); l.new(base, hs.inputs['Color']); base = hs.outputs['Color']
+        if tint:
+            hs.inputs['Saturation'].default_value, hs.inputs['Value'].default_value = tint
+        if per_object:
+            vr = n.new('ShaderNodeMapRange'); vr.inputs['To Min'].default_value, vr.inputs['To Max'].default_value = 0.72, 1.12
+            l.new(n.new('ShaderNodeObjectInfo').outputs['Random'], vr.inputs['Value']); l.new(vr.outputs[0], hs.inputs['Value'])
+    mix = n.new('ShaderNodeMix'); mix.data_type = 'RGBA'; mix.inputs['Factor'].default_value = 0.0
+    l.new(base, mix.inputs[6]); l.new(mix.outputs[2], p.inputs['Base Color'])
+    if 'Rough' in maps:
+        rr = n.new('ShaderNodeMapRange'); rr.inputs['To Min'].default_value, rr.inputs['To Max'].default_value = rough
+        l.new(tex(maps['Rough'], True).outputs['Color'], rr.inputs['Value']); l.new(rr.outputs[0], p.inputs['Roughness'])
+    if 'nor_gl' in maps:
+        nm = n.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = normal
+        l.new(tex(maps['nor_gl'], True).outputs['Color'], nm.inputs['Color']); l.new(nm.outputs['Normal'], p.inputs['Normal'])
+    return m, mix.inputs['Factor'], mix.inputs[7]   # material, blend factor (0 = texture), colour it blends to
+
+
+# ---------------------------------------------------------------- light and camera
+def hdri(ident, strength=1.0, turn=0.0, res='2k'):
+    """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate."""
+    w = bpy.context.scene.world
+    w.use_nodes = True
+    n, l = w.node_tree.nodes, w.node_tree.links
+    bg = next(x for x in n if x.type == 'BACKGROUND')
+    env = n.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(asset('hdri', ident, res))
+    co, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
+    mp.inputs['Rotation'].default_value = (0, 0, math.radians(turn))
+    l.new(co.outputs['Generated'], mp.inputs['Vector']); l.new(mp.outputs[0], env.inputs['Vector'])
+    tint = n.new('ShaderNodeMix'); tint.data_type = 'RGBA'; tint.blend_type = 'MULTIPLY'; tint.inputs['Factor'].default_value = 1.0
+    tint.inputs[7].default_value = (1, 1, 1, 1)
+    l.new(env.outputs['Color'], tint.inputs[6]); l.new(tint.outputs[2], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = strength
+    return bg.inputs['Strength'], tint.inputs[7]
+
+
+def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False):
+    d = bpy.data.lights.new(kind.lower(), kind)
+    d.energy, d.color = energy, color
+    if kind == 'SUN':
+        d.angle = math.radians(2.5)
+    elif kind == 'AREA':
+        d.size = size
+    else:
+        d.shadow_soft_size = size
+    o = bpy.data.objects.new(d.name, d)
+    o.location, o.rotation_euler = location, tuple(math.radians(a) for a in rotation)
+    o.visible_camera = camera_visible
+    bpy.context.scene.collection.objects.link(o)
+    return o
+
+
+def camera(path, target, lens=24.0, shift_y=0.0, focus=None, fstop=4.0):
+    """A camera that travels along `path` [(frame, (x,y,z)), ...] looking at `target` [(frame, (x,y,z)), ...], eased."""
+    cam = bpy.data.cameras.new('cam'); cam.lens, cam.shift_y = lens, shift_y
+    if focus:
+        cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, focus, fstop
+    co = bpy.data.objects.new('cam', cam); bpy.context.scene.collection.objects.link(co)
+    aim = empty('aim')
+    co.constraints.new('TRACK_TO').target = aim
+    key(co, 'location', [(f, Vector(p)) for f, p in path])
+    key(aim, 'location', [(f, Vector(p)) for f, p in target])
+    bpy.context.scene.camera = co
+    return co

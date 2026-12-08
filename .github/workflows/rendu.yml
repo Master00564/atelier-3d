@@ -1,13 +1,12 @@
 name: rendu
-# Renders one scene script on many machines at once, then commits the site's WebP frames to the `rendus` branch.
+# A job file pushed to jobs/ renders its scene on up to 20 machines at once, then the results (WebP frame sets,
+# hero video, short loop) and a manifest are committed to the `rendus` branch, in rendus/<job>/.
 on:
+  push:
+    paths: ["jobs/**.json"]
   workflow_dispatch:
     inputs:
-      scene: {description: "Script in scenes/", required: true, default: "lion.py"}
-      images: {description: "all, or a list like 1,60,120,160", required: true, default: "all"}
-      largeur: {description: "Render width in px", required: true, default: "1600"}
-      echantillons: {description: "Cycles samples (denoised)", required: true, default: "24"}
-      lots: {description: "Machines in parallel (20 at most on a free account)", required: true, default: "20"}
+      job: {description: "Job name (jobs/<job>.json)", required: true}
 
 permissions:
   contents: write
@@ -19,22 +18,22 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     outputs:
+      job: ${{ steps.p.outputs.job }}
       lots: ${{ steps.p.outputs.lots }}
     steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
       - id: p
         run: |
-          python3 - <<'EOF' >> "$GITHUB_OUTPUT"
-          import json
-          spec, n = "${{ inputs.images }}", min(int("${{ inputs.lots }}"), 20)
-          images = list(range(1, 161)) if spec == "all" else [int(v) for v in spec.split(",")]
-          lots = [",".join(map(str, images[k::n])) for k in range(n) if images[k::n]]
-          print("lots=" + json.dumps(lots))
-          EOF
+          nom="${{ inputs.job }}"
+          [ -n "$nom" ] || nom=$(git diff --name-only HEAD~1 HEAD -- jobs | head -1 | xargs -r basename | sed 's/\.json$//')
+          python3 outils/plan.py "jobs/$nom.json" >> "$GITHUB_OUTPUT"
+          echo "job=$nom" >> "$GITHUB_OUTPUT"
 
   rendu:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       max-parallel: 20
@@ -43,43 +42,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache@v4
-        with:
-          path: ~/${{ env.BLENDER }}
-          key: ${{ env.BLENDER }}
-      - name: Blender
+        with: {path: "~/${{ env.BLENDER }}", key: "${{ env.BLENDER }}"}
+      - uses: actions/cache@v4
+        with: {path: assets, key: "assets-${{ github.run_id }}", restore-keys: "assets-"}
+      - name: Blender and its extensions
         run: |
           test -x ~/$BLENDER/blender || curl -sL https://download.blender.org/release/Blender5.3/$BLENDER.tar.xz | tar -xJ -C ~
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libsm6 libgl1 libegl1 > /dev/null
+          ext=$(python3 -c "import json;print(','.join(json.load(open('jobs/${{ needs.plan.outputs.job }}.json')).get('extensions', [])))")
+          [ -z "$ext" ] || ~/$BLENDER/blender -b --online-mode -c extension install -s -e "$ext"
       - name: Render
-        env:
-          MOTEUR: CYCLES
-          ECHANTILLONS: ${{ inputs.echantillons }}
-          POLYHAVEN: ${{ github.workspace }}/assets/polyhaven
-        run: ~/$BLENDER/blender -b --factory-startup -P scenes/${{ inputs.scene }} -- png "${{ matrix.lot }}" ${{ inputs.largeur }} | grep -E "^rendu|Error|Traceback" || true
-      - name: WebP
-        run: pip install -q pillow && python3 outils/webp.py png web
+        run: pip install -q pillow && python3 outils/rendre_lot.py "jobs/${{ needs.plan.outputs.job }}.json" "${{ matrix.lot }}" ~/$BLENDER/blender
       - uses: actions/upload-artifact@v4
-        with:
-          name: lot-${{ strategy.job-index }}
-          path: web
-          retention-days: 1
+        with: {name: "lot-${{ strategy.job-index }}", path: images, retention-days: 1}
 
   assemble:
-    needs: rendu
+    needs: [plan, rendu]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with:
-          pattern: lot-*
-          path: web
-          merge-multiple: true
-      - name: Commit to the rendus branch
+        with: {pattern: "lot-*", path: images, merge-multiple: true}
+      - name: Encode and commit to the rendus branch
         run: |
-          nom="${{ inputs.scene }}"; nom="${nom%.py}"
-          git clone -q --depth 1 --branch rendus "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" sortie \
-            || { git init -q sortie && git -C sortie checkout -q -b rendus && git -C sortie remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"; }
-          for largeur in web/*/; do
-            dest="sortie/$nom/$(basename "$largeur")"; rm -rf "$dest"; mkdir -p "$dest"
-            i=0; for f in $(ls "$largeur" | sort); do cp "$largeur$f" "$dest/i$(printf %03d $i).webp"; i=$((i+1)); done
+          nom="${{ needs.plan.outputs.job }}"
+          command -v ffmpeg > /dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null; }
+          pip install -q pillow && python3 outils/assembler.py "jobs/$nom.json" images "sortie/$nom"
+          url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for essai in 1 2 3 4 5; do   # another job may push first: start again from the new tip (never a force push)
+            rm -rf branche
+            git clone -q --depth 1 --branch rendus "$url" branche || { git init -q branche && git -C branche checkout -q -b rendus && git -C branche remote add origin "$url"; }
+            rm -rf "branche/$nom" && cp -r "sortie/$nom" "branche/$nom" && git -C branche add -A
+            git -C branche -c user.name=atelier-3d -c user.email=atelier-3d@users.noreply.github.com commit -qm "Rendu $nom" && git -C branche push -q origin rendus && exit 0
+            sleep $((RANDOM % 10 + 5))
           done
-          cd sortie && git add -A && git -c user.name=atelier-3d -c user.email=atelier-3d@users.noreply.github.com commit -qm "Rendu $nom (${{ inputs.images }}, ${{ inputs.largeur }} px)" && git push -q origin rendus
+          exit 1
