@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/glb-8db9f755.py",
+ "nb_images": 1,
+ "images": "1",
+ "sortie": "glb",
+ "largeur": 1200,
+ "format": 1.7777777777777777,
+ "qualite": "haute",
+ "echantillons": 24,
+ "guidage": false,
+ "lots": 1,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796771733.598"
+}
