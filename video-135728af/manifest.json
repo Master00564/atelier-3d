@@ -1,0 +1,41 @@
+{
+ "job": "video-135728af",
+ "envoye": "1796771673.329",
+ "sortie": "video",
+ "images_rendues": 160,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1920x1080",
+  "samples": 24,
+  "machines": 16,
+  "s_par_image_median": 101.7,
+  "s_par_image_max": 195.2,
+  "notes": {},
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f015",
+  "f030",
+  "f044",
+  "f059",
+  "f073",
+  "f088",
+  "f102",
+  "f117",
+  "f131",
+  "f146",
+  "f160"
+ ],
+ "duree_s": 13.3,
+ "video": "desktop.mp4",
+ "poster": "poster.webp",
+ "video_mobile": "mobile.mp4",
+ "poster_mobile": "poster-mobile.webp",
+ "poids_mo": {
+  "desktop.mp4": 2.67,
+  "mobile.mp4": 0.86
+ }
+}
