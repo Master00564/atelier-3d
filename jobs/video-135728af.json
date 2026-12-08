@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/video-135728af.py",
+ "nb_images": 160,
+ "images": "all",
+ "sortie": "video",
+ "largeur": 1920,
+ "format": 1.7777777777777777,
+ "qualite": "haute",
+ "echantillons": 24,
+ "guidage": false,
+ "lots": 16,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796771673.329"
+}

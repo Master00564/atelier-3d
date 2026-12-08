@@ -11,7 +11,7 @@ A scene script imports this module, builds its set with the helpers, animates it
 
 Command line (render machines):  blender -b --factory-startup -P scene.py -- <out_dir> <all|none|1,60,160> <width> [aspect]
 Environment: B3D_ASSETS (asset cache, default ./assets), B3D_ENGINE (cycles | eevee, default cycles),
-B3D_SAMPLES (Cycles samples, default 128, adaptive, always denoised at high quality).
+B3D_SAMPLES (Cycles samples, default 24, adaptive, denoised at high quality), B3D_GUIDING (1: path guiding).
 render() also writes <out_dir>/b3d-<first frame>.json: engine, device, seconds per frame, notes (s.note), extensions.
 Assets: Poly Haven and ambientCG (both CC0, public APIs, no key), downloaded once and cached.
 """
@@ -167,12 +167,12 @@ class Scene:
                     setattr(sc.eevee, k, v)
         else:
             r.engine = 'CYCLES'
-            c = sc.cycles   # highest quality: the site's compression takes it from superb to beautiful, never below
-            c.samples, c.use_adaptive_sampling, c.adaptive_threshold = int(os.environ.get('B3D_SAMPLES', '128')), True, 0.01
+            c = sc.cycles   # best denoiser at every sample count: rendre.py --qualite haute (24) or max (128 + guiding)
+            c.samples, c.use_adaptive_sampling, c.adaptive_threshold = int(os.environ.get('B3D_SAMPLES', '24')), True, 0.01
             c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
             c.denoising_input_passes, c.denoising_prefilter, c.denoising_quality = 'RGB_ALBEDO_NORMAL', 'ACCURATE', 'HIGH'
             c.use_animated_seed = True   # noise changes every frame: no fixed pattern for the denoiser to smear
-            c.use_guiding = os.environ.get('B3D_GUIDING', '1') == '1'   # path guiding (CPU only): cleaner indirect light
+            c.use_guiding = os.environ.get('B3D_GUIDING', '0') == '1'   # path guiding (CPU only), on with --qualite max
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:
