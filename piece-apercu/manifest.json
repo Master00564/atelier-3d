@@ -1,13 +1,25 @@
 {
  "job": "piece-apercu",
- "envoye": "1796768078.407",
+ "envoye": "1796769916.490",
  "sortie": "images",
  "images_rendues": 5,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1600x900",
+  "samples": 128,
+  "machines": 5,
+  "s_par_image_median": 698.6,
+  "s_par_image_max": 894.0,
+  "notes": {},
+  "extensions": {}
+ },
  "planche": [
   "f001",
-  "f040",
-  "f080",
+  "f060",
   "f120",
+  "f140",
   "f160"
  ],
  "jeux": [
