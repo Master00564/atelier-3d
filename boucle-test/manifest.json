@@ -1,0 +1,26 @@
+{
+ "job": "boucle-test",
+ "envoye": "1796768772.788",
+ "sortie": "boucle",
+ "images_rendues": 96,
+ "planche": [
+  "f001",
+  "f010",
+  "f018",
+  "f027",
+  "f036",
+  "f044",
+  "f053",
+  "f061",
+  "f070",
+  "f079",
+  "f087",
+  "f096"
+ ],
+ "duree_s": 4.0,
+ "video": "boucle.mp4",
+ "poster": "poster.jpg",
+ "poids_mo": {
+  "boucle.mp4": 0.2
+ }
+}
