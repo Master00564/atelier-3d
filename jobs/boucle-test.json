@@ -1,0 +1,14 @@
+{
+ "scene": "scenes/boucle-test.py",
+ "nb_images": 96,
+ "images": "all",
+ "sortie": "boucle",
+ "largeur": 1080,
+ "format": 1.7777777777777777,
+ "echantillons": 24,
+ "lots": 20,
+ "fps_rendu": 24,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796768772.788"
+}
