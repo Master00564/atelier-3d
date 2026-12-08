@@ -1,0 +1,21 @@
+{
+ "scene": "scenes/q48.py",
+ "nb_images": 160,
+ "images": "120,160",
+ "sortie": "images",
+ "largeur": 1600,
+ "format": 1.7777777777777777,
+ "echantillons": 48,
+ "lots": 20,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796771163.232",
+ "jeux": [
+  [
+   1600,
+   80
+  ]
+ ],
+ "guidage": false
+}
