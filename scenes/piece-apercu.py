@@ -87,10 +87,10 @@ for c, sz in [((-W / 2 + 0.01, D / 2, 0.06), (0.02, D, 0.12)), ((W / 2 - 0.01, D
     b3d.appear(b3d.box('skirting', c, sz, white), 96, length=12)
 
 # ---------------------------------------------------------------- staging: CC0 furniture arrives once the room is done
-for k, (ident, loc, turn) in enumerate((('sofa_03', (-1.15, 4.6, 0.016), 90), ('modern_coffee_table_01', (0.35, 4.6, 0.016), 0),
-                                         ('mid_century_lounge_chair', (1.75, 5.95, 0.016), 325), ('side_table_01', (-1.15, 6.35, 0.016), 0),
-                                         ('ceramic_vase_01', (-1.15, 6.35, 0.566), 0), ('potted_plant_02', (-2.45, 6.55, 0.016), 0),
-                                         ('modern_ceiling_lamp_01', (0.35, 4.6, H - 1.186), 0))):
+for k, (ident, loc, turn) in enumerate((('sofa_03', (-2.45, 5.0, 0.016), 90), ('modern_coffee_table_01', (-1.25, 5.0, 0.016), 0),
+                                         ('mid_century_lounge_chair', (0.6, 5.8, 0.016), 325), ('side_table_01', (-2.45, 3.6, 0.016), 0),
+                                         ('ceramic_vase_01', (-2.45, 3.6, 0.566), 0), ('potted_plant_02', (-2.45, 6.55, 0.016), 0),
+                                         ('modern_ceiling_lamp_01', (-1.25, 5.0, H - 1.186), 0))):
     b3d.appear(b3d.model(ident, loc, turn), 122 + 4 * k, mode='drop')
 
 # ---------------------------------------------------------------- light: real garden sky, afternoon sun, warm evening
@@ -101,7 +101,7 @@ sun = b3d.light('SUN', energy=7.0, color=(1.0, 0.95, 0.88))
 b3d.key(sun, 'rotation_euler', [(1, (1.012, 0, 3.421)), (160, (1.326, 0, 3.595))])     # radians: low sun turning
 b3d.key(sun.data, 'energy', [(1, 7.0), (110, 7.0), (160, 4.5)])
 b3d.key(sun.data, 'color', [(1, (1.0, 0.95, 0.88)), (110, (1.0, 0.92, 0.80)), (160, (1.0, 0.62, 0.36))])
-lamp = b3d.light('POINT', (0.35, 4.6, 2.15), energy=0, color=(1.0, 0.72, 0.45), size=0.4)
+lamp = b3d.light('POINT', (-1.25, 5.0, 2.15), energy=0, color=(1.0, 0.72, 0.45), size=0.4)
 b3d.key(lamp.data, 'energy', [(1, 0), (120, 0), (155, 420)])
 
 # ---------------------------------------------------------------- camera: a slow walk in, level like an architect's photo
