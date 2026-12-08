@@ -1,0 +1,29 @@
+{
+ "job": "q24",
+ "envoye": "1796771188.326",
+ "sortie": "images",
+ "images_rendues": 2,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1600x900",
+  "samples": 24,
+  "machines": 2,
+  "s_par_image_median": 100.4,
+  "s_par_image_max": 100.4,
+  "notes": {},
+  "extensions": {}
+ },
+ "planche": [
+  "f120",
+  "f160"
+ ],
+ "jeux": [
+  1600
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.2
+ }
+}
