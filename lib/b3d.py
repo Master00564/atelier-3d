@@ -455,9 +455,16 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k'):
     return bg.inputs['Strength'], tint.inputs[7]
 
 
-def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None):
-    """kind: SUN, AREA, POINT, SPOT; rotation in degrees, or `target` (x, y, z) to aim at."""
+def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None,
+          portal=False, size_y=None):
+    """kind: SUN, AREA, POINT, SPOT; rotation in degrees, or `target` (x, y, z) to aim at.
+    portal=True (AREA only): emits nothing, tells Cycles where the sky (HDRI) comes in: put one over each window or
+    door of an interior, as big as the opening, facing in; less noise for the same samples (no effect outdoors)."""
     d = bpy.data.lights.new(kind.lower(), kind)
+    if kind == 'AREA' and size_y:
+        d.shape, d.size_y = 'RECTANGLE', size_y
+    if portal:
+        d.cycles.is_portal = True
     d.energy, d.color = energy, color
     if kind == 'SUN':
         d.angle = math.radians(2.5)
