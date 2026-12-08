@@ -1,0 +1,27 @@
+{
+ "job": "glb-test",
+ "envoye": "1796769891.385",
+ "sortie": "glb",
+ "images_rendues": 1,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1200x675",
+  "samples": 128,
+  "machines": 1,
+  "s_par_image_median": 209.3,
+  "s_par_image_max": 209.3,
+  "notes": {
+   "chiffre.glb": "0.11 MB"
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001"
+ ],
+ "modeles": {
+  "chiffre.glb": 0.11
+ },
+ "poids_mo": {}
+}
