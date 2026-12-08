@@ -1,0 +1,20 @@
+{
+ "job": "piece-apercu",
+ "envoye": "1796768078.407",
+ "sortie": "images",
+ "images_rendues": 5,
+ "planche": [
+  "f001",
+  "f040",
+  "f080",
+  "f120",
+  "f160"
+ ],
+ "jeux": [
+  1600
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.4
+ }
+}
