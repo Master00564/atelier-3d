@@ -175,7 +175,7 @@ boite('main_courante', 0, D + 1.25, 1.0, 8, 0.05, 0.04, fer)
 boite('cheminee_tablette', W / 2 - 0.22, 3.6, 1.12, 0.44, 1.7, 0.06, marbre)
 boite('cheminee_g', W / 2 - 0.12, 2.9, 0.55, 0.24, 0.22, 1.1, marbre)
 boite('cheminee_d', W / 2 - 0.12, 4.3, 0.55, 0.24, 0.22, 1.1, marbre)
-boite('cheminee_fronton', W / 2 - 0.12, 3.6, 1.0, 0.24, 1.4, 0.2, marbre)
+boite('cheminee_fronton', W / 2 - 0.12, 3.6, 1.0, 0.24, 1.18, 0.2, marbre)
 foyer, n, l, p = principled('foyer'); p.inputs['Base Color'].default_value = (0.03, 0.03, 0.03, 1)
 boite('cheminee_foyer', W / 2 - 0.02, 3.6, 0.45, 0.04, 1.18, 0.9, foyer)
 
@@ -250,13 +250,13 @@ for (cx, cy, sx, sy) in plinthes:
 
 # ---------------------------------------------------------------- staging: the furniture arrives once the room is finished (CC0 models)
 MEUBLES = {   # model: (x, y, z, turn in degrees)
-    'sofa_03': (-0.7, 3.4, 0, 90),
-    'modern_coffee_table_01': (0.65, 3.5, 0, 0),
-    'mid_century_lounge_chair': (1.55, 5.7, 0, 325),
-    'side_table_01': (-0.7, 5.25, 0, 0),
-    'ceramic_vase_01': (-0.7, 5.25, 0.55, 0),
+    'sofa_03': (-1.15, 4.6, 0, 90),
+    'modern_coffee_table_01': (0.35, 4.6, 0, 0),
+    'mid_century_lounge_chair': (1.75, 5.95, 0, 325),
+    'side_table_01': (-1.15, 6.35, 0, 0),
+    'ceramic_vase_01': (-1.15, 6.35, 0.55, 0),
     'potted_plant_02': (-2.45, 6.55, 0, 0),
-    'modern_ceiling_lamp_01': (0.4, 3.5, H - 1.17 - 0.016, 0),
+    'modern_ceiling_lamp_01': (0.35, 4.6, H - 1.17 - 0.016, 0),
 }
 for k, (nom, (x, y, z, tour)) in enumerate(MEUBLES.items()):
     avant = set(bpy.data.objects)
@@ -287,7 +287,7 @@ for k, fx in enumerate(fen_x):           # soft light coming through each window
     cle(a, 'energy', [(1, 25), (110, 25), (160, 12)])
     cle(a, 'color', [(1, (0.85, 0.9, 1.0)), (160, (1.0, 0.75, 0.55))])
 lampe = bpy.data.lights.new('lustre', 'POINT'); lampe.shadow_soft_size = 0.4; lampe.color = (1.0, 0.72, 0.45)
-lo = bpy.data.objects.new('lustre', lampe); sc.collection.objects.link(lo); lo.location = (0.4, 3.5, 2.15)   # inside the ceiling lamp
+lo = bpy.data.objects.new('lustre', lampe); sc.collection.objects.link(lo); lo.location = (0.35, 4.6, 2.15)   # inside the ceiling lamp
 cle(lampe, 'energy', [(1, 0), (120, 0), (155, 420)])
 monde = bpy.data.worlds.new('monde'); sc.world = monde; monde.use_nodes = True
 nw = monde.node_tree.nodes; lw = monde.node_tree.links
