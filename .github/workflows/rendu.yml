@@ -45,12 +45,13 @@ jobs:
         with: {path: "~/${{ env.BLENDER }}", key: "${{ env.BLENDER }}"}
       - uses: actions/cache@v4
         with: {path: assets, key: "assets-${{ github.run_id }}", restore-keys: "assets-"}
+      - uses: actions/cache@v4
+        with: {path: ~/.config/blender/5.3/extensions, key: "ext-${{ hashFiles('outils/extensions.txt') }}", restore-keys: "ext-"}
       - name: Blender and its extensions
         run: |
           test -x ~/$BLENDER/blender || curl -sL https://download.blender.org/release/Blender5.3/$BLENDER.tar.xz | tar -xJ -C ~
           sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libsm6 libgl1 libegl1 > /dev/null
-          ext=$(python3 -c "import json;print(','.join(json.load(open('jobs/${{ needs.plan.outputs.job }}.json')).get('extensions', [])))")
-          [ -z "$ext" ] || ~/$BLENDER/blender -b --online-mode -c extension install -s -e "$ext"
+          python3 outils/extensions.py "jobs/${{ needs.plan.outputs.job }}.json" ~/$BLENDER/blender
       - name: Render
         run: pip install -q pillow && python3 outils/rendre_lot.py "jobs/${{ needs.plan.outputs.job }}.json" "${{ matrix.lot }}" ~/$BLENDER/blender
       - uses: actions/upload-artifact@v4

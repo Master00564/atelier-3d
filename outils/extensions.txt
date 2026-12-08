@@ -1,0 +1,92 @@
+# Free extensions from extensions.blender.org installed on every render machine (cached), all for Blender 5.3,
+# licences GPL, CC0 or MIT (checked 08/12/2026). A scene enables what it uses with b3d.extension('<id>').
+# Architecture and interiors
+archimesh
+arch_generator
+home_builder_5
+windowgen_lite
+backdrop
+city_pro
+extra_mesh_objects
+extra_curve_objectes
+tessera_mosaic
+# Modelling
+Bagapie
+bool_tool
+booltron
+looptools
+tissue
+modern_primitive
+easy_arrangement
+scatter_objects
+curve_tools
+better_bend
+simple_deform_helper
+unravel
+# Nature and outdoors
+ivygen
+sapling_tree_gen
+modular_tree
+easy_tree
+erosion_terrain_extension
+antlandscape
+terrainmixer
+easy_clouds
+custom_sky_texture
+dynamic_sky
+sun_position
+helio
+falling_leaves
+# Physics and effects
+cell_fracture
+clothdrop_reborn
+origa
+tech_cables
+plume_alfatora
+# Materials and shader nodes
+proceduraltiles
+noise_nodes
+parallax_node
+t3d_gn_presets
+ambientcg_material_importer
+# Light
+light_it_up
+tri_lighting
+photometric_light_plus
+beamlab
+# Camera
+add_camera_rigs
+camera_shakify
+handheld_loop
+turntable_camera
+dolly_zoom
+two_point_perspective
+pohlke
+Physical_Motion_Blur
+# Animation
+easeit
+commotion
+animall
+momentum
+keymesh
+# Looks and render
+croquis
+crosshatch
+Colorista
+brushstroke_tools
+isometric_scene_setup
+render_unique_frames
+zerogeometry_kit
+# Text, logos, vectors
+quick_signs
+toothpaste
+enhanced_svg
+export_curve_as_svg
+io_lottie_export
+# Web export and baking
+web3d_asset_compiler
+br3f
+lodify_optimizer
+bake_to_single_material
+mat_baker
+thebetterbaker

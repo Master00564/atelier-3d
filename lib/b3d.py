@@ -1,36 +1,41 @@
 """b3d: the building blocks of a Blender scene written in Python (runs inside Blender 5.3.1, `import b3d`).
 
-A scene script imports this module, builds its set with the helpers, animates it, then calls `scene.render()`:
+A scene script imports this module, builds its set with the helpers, animates it, then calls `s.render()`:
 
-    import sys, os; sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(__file__)))
+    import os, sys; sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__file__))))
     import b3d
     s = b3d.Scene(frames=160)
-    oak = b3d.pbr('oak_veneer_01', scale=1.0)
+    oak = b3d.pbr('oak_veneer_01')[0]          # Poly Haven id, or 'acg:Wood049' for ambientCG
     ...
     s.render()
 
-Command line (local or on the render machines):  blender -b --factory-startup -P scene.py -- <out_dir> <all|none|1,60,160> <width> [aspect]
+Command line (render machines):  blender -b --factory-startup -P scene.py -- <out_dir> <all|none|1,60,160> <width> [aspect]
 Environment: B3D_ASSETS (asset cache, default ./assets), B3D_ENGINE (cycles | eevee, default cycles),
 B3D_SAMPLES (Cycles samples, default 24, always denoised).
-Assets come from Poly Haven (CC0) through its public API and are cached; nothing private is ever needed.
+render() also writes <out_dir>/b3d-<first frame>.json: engine, device, seconds per frame, notes (s.note), extensions.
+Assets: Poly Haven and ambientCG (both CC0, public APIs, no key), downloaded once and cached.
 """
 import json
 import math
 import os
 import random
 import sys
+import time
 import urllib.request
+import zipfile
 from mathutils import Vector
 
 import bpy
 
 ASSETS = os.environ.get('B3D_ASSETS', os.path.join(os.getcwd(), 'assets'))
 _API = 'https://api.polyhaven.com'
+_REPORT = {'notes': {}, 'extensions': {}}
 
 
-# ---------------------------------------------------------------- assets (Poly Haven, CC0, cached)
+# ---------------------------------------------------------------- assets (Poly Haven and ambientCG, CC0, cached)
 def _get(url):
-    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'b3d-scene-builder'}), timeout=60)
+    # Poly Haven's API terms ask for a User-Agent naming the tool
+    return urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'b3d-scene-builder'}), timeout=120)
 
 
 def _save(url, base, rel):
@@ -41,26 +46,44 @@ def _save(url, base, rel):
     return rel
 
 
+def _ambientcg(aid, base, res):
+    """ambientCG material zip (<id>_2K-JPG.zip): Color, NormalGL, Roughness kept under Poly Haven's map names."""
+    z = os.path.join(base, _save(f'https://ambientcg.com/get?file={aid}_{res.upper()}-JPG.zip', base, 'maps.zip'))
+    rel = {}
+    with zipfile.ZipFile(z) as zf:
+        for name in zf.namelist():
+            for suffix, carte in (('_Color.jpg', 'Diffuse'), ('_NormalGL.jpg', 'nor_gl'), ('_Roughness.jpg', 'Rough')):
+                if name.endswith(suffix):
+                    zf.extract(name, base)
+                    rel[carte] = name
+    os.remove(z)
+    return rel
+
+
 def asset(kind, ident, res='2k'):
-    """Path of a Poly Haven asset, downloaded once into the cache (relative names kept, so the cache can move).
-    kind: 'texture' -> dict of maps {Diffuse, nor_gl, Rough} ; 'hdri' -> .hdr path ; 'model' -> .gltf path."""
-    base = os.path.join(ASSETS, ident)
+    """Path of an asset, downloaded once into the cache (relative names kept, so the cache can move).
+    kind: 'texture' -> dict of maps {Diffuse, nor_gl, Rough}; 'hdri' -> .hdr path; 'model' -> .gltf path.
+    ident: a Poly Haven slug (oak_veneer_01), or 'acg:<id>' for an ambientCG material (acg:Wood049)."""
+    base = os.path.join(ASSETS, ident.replace(':', '_'))
     marque = os.path.join(base, f'.{kind}-{res}.json')
     if not os.path.exists(marque):
-        files = json.load(_get(f'{_API}/files/{ident}'))
-        if kind == 'hdri':
-            rel = _save(files['hdri'][res]['hdr']['url'], base, f'{ident}_{res}.hdr')
-        elif kind == 'model':
-            e = files['gltf'][res]['gltf']
-            rel = _save(e['url'], base, f'{ident}.gltf')
-            for chemin, inc in e.get('include', {}).items():
-                _save(inc['url'], base, chemin)
+        if ident.startswith('acg:'):
+            rel = _ambientcg(ident[4:], base, res)
         else:
-            rel = {}
-            for carte in ('Diffuse', 'nor_gl', 'Rough'):
-                if carte in files:
-                    e = files[carte][res].get('jpg') or files[carte][res]['png']
-                    rel[carte] = _save(e['url'], base, os.path.basename(e['url']))
+            files = json.load(_get(f'{_API}/files/{ident}'))
+            if kind == 'hdri':
+                rel = _save(files['hdri'][res]['hdr']['url'], base, f'{ident}_{res}.hdr')
+            elif kind == 'model':
+                e = files['gltf'][res]['gltf']
+                rel = _save(e['url'], base, f'{ident}.gltf')
+                for chemin, inc in e.get('include', {}).items():
+                    _save(inc['url'], base, chemin)
+            else:
+                rel = {}
+                for carte in ('Diffuse', 'nor_gl', 'Rough'):
+                    if carte in files:
+                        e = files[carte][res].get('jpg') or files[carte][res]['png']
+                        rel[carte] = _save(e['url'], base, os.path.basename(e['url']))
         json.dump(rel, open(marque, 'w'))
     rel = json.load(open(marque))
     return {k: os.path.join(base, v) for k, v in rel.items()} if isinstance(rel, dict) else os.path.join(base, rel)
@@ -75,13 +98,15 @@ def download(url):
 
 
 def extension(ident):
-    """Enables an extension from extensions.blender.org installed on the machines (job key `extensions`)."""
+    """Enables an extension from extensions.blender.org (all of outils/extensions.txt are installed on the machines).
+    Its operators are then in bpy.ops; most need an active object: see references/capacites.md."""
     bpy.ops.preferences.addon_enable(module=f'bl_ext.blender_org.{ident}')
+    _REPORT['extensions'][ident] = 'enabled'
 
 
 # ---------------------------------------------------------------- scene
 class Scene:
-    """Clears the file, reads the command line, sets the timeline and the render; render() writes f001.png..."""
+    """Clears the file, reads the command line, sets the timeline and the colour; render() writes f001.png..."""
 
     def __init__(self, frames=160, fps=24, seed=7, exposure=-0.4):
         a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
@@ -95,7 +120,7 @@ class Scene:
             bpy.data.objects.remove(o, do_unlink=True)
         self.sc = sc = bpy.context.scene
         sc.frame_start, sc.frame_end, sc.render.fps = 1, frames, fps
-        sc.world = bpy.data.worlds.new('world')
+        sc.world = bpy.data.worlds.new('world')   # 5.x: comes with its node tree (use_nodes is deprecated)
         vs = sc.view_settings
         vs.view_transform, vs.exposure = 'AgX', exposure
         for look in ('AgX - Medium High Contrast', 'Medium High Contrast'):
@@ -105,6 +130,10 @@ class Scene:
             except TypeError:
                 continue
 
+    def note(self, key, value):
+        """Anything worth reading after the render (a measure, a check): lands in manifest.json."""
+        _REPORT['notes'][key] = value
+
     def motion_blur(self, shutter=0.5):
         self.sc.render.use_motion_blur = True
         self.sc.render.motion_blur_shutter = shutter
@@ -112,6 +141,7 @@ class Scene:
     def render(self):
         sc, r = self.sc, self.sc.render
         r.resolution_x, r.resolution_y, r.resolution_percentage = self.width, round(self.width / self.aspect), 100
+        r.image_settings.media_type = 'IMAGE'   # 5.x: media_type before file_format
         r.image_settings.file_format = 'PNG'
         if os.environ.get('B3D_ENGINE', 'cycles') == 'eevee':
             r.engine = 'BLENDER_EEVEE'
@@ -135,14 +165,20 @@ class Scene:
             for d in prefs.devices:
                 d.use = d.type != 'CPU'
             sc.cycles.device = 'GPU' if gpu else 'CPU'
-        print('b3d', r.engine, getattr(sc.cycles, 'device', ''), sc.view_settings.look, f'{r.resolution_x}x{r.resolution_y}', flush=True)
         frames = range(1, self.frames + 1) if self.which == 'all' else [] if self.which == 'none' else [int(v) for v in self.which.split(',')]
+        _REPORT.update(engine=r.engine, device=getattr(sc.cycles, 'device', ''), look=sc.view_settings.look,
+                       size=f'{r.resolution_x}x{r.resolution_y}', samples=getattr(sc.cycles, 'samples', None), seconds={})
+        print('b3d', json.dumps({k: v for k, v in _REPORT.items() if k != 'seconds'}), flush=True)
         os.makedirs(self.out, exist_ok=True)
         for fr in frames:
+            t0 = time.time()
             sc.frame_set(fr)
             r.filepath = os.path.join(self.out, f'f{fr:03d}.png')
             bpy.ops.render.render(write_still=True)
-            print('rendu', fr, flush=True)
+            _REPORT['seconds'][fr] = round(time.time() - t0, 1)
+            print('rendu', fr, _REPORT['seconds'][fr], 's', flush=True)
+        if frames:
+            json.dump(_REPORT, open(os.path.join(self.out, f'b3d-{frames[0]:03d}.json'), 'w'))
 
 
 # ---------------------------------------------------------------- animation
@@ -268,8 +304,7 @@ def text3d(body, size=1.0, depth=0.08, bevel=0.01, mat=None, location=(0, 0, 0),
 
 # ---------------------------------------------------------------- materials
 def _material(name):
-    m = bpy.data.materials.new(name)
-    m.use_nodes = True
+    m = bpy.data.materials.new(name)   # 5.x: comes with Principled BSDF + output (use_nodes is deprecated)
     nt = m.node_tree
     return m, nt.nodes, nt.links, next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
 
@@ -299,7 +334,7 @@ def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6
     def tex(path, data=False):
         t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(path, check_existing=True)
         if data:
-            t.image.colorspace_settings.name = 'Non-Color'
+            t.image.colorspace_settings.interop_id = 'data'   # 5.3 id of Non-Color
         if box_projection and not per_object:
             t.projection, t.projection_blend = 'BOX', 0.25
         l.new(mp.outputs[0], t.inputs['Vector'])
@@ -327,7 +362,6 @@ def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6
 def hdri(ident, strength=1.0, turn=0.0, res='2k'):
     """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate."""
     w = bpy.context.scene.world
-    w.use_nodes = True
     n, l = w.node_tree.nodes, w.node_tree.links
     bg = next(x for x in n if x.type == 'BACKGROUND')
     env = n.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(asset('hdri', ident, res))

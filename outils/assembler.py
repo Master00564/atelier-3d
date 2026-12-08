@@ -17,6 +17,13 @@ out.mkdir(parents=True, exist_ok=True)
 frames = sorted(src.glob('f*.webp'))
 sortie = job.get('sortie', 'images')
 manifeste = {'job': Path(sys.argv[1]).stem, 'envoye': job.get('envoye'), 'sortie': sortie, 'images_rendues': len(frames)}
+rapports = [json.load(open(f)) for f in sorted(src.glob('b3d-*.json'))]
+if rapports:   # what the machines measured: seconds per frame, notes and extensions written by the scene
+    secs = sorted(v for r in rapports for v in r['seconds'].values())
+    manifeste['rendu'] = {k: rapports[0].get(k) for k in ('engine', 'device', 'look', 'size', 'samples')}
+    manifeste['rendu'].update(machines=len(rapports), s_par_image_median=secs[len(secs) // 2], s_par_image_max=secs[-1],
+                              notes={k: v for r in rapports for k, v in r['notes'].items()},
+                              extensions={k: v for r in rapports for k, v in r['extensions'].items()})
 
 
 def ffmpeg(video, filtre, crf, maxrate):
