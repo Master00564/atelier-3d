@@ -1,0 +1,29 @@
+{
+ "job": "piece-video",
+ "envoye": "1796768450.114",
+ "sortie": "video",
+ "images_rendues": 61,
+ "planche": [
+  "f100",
+  "f105",
+  "f111",
+  "f116",
+  "f122",
+  "f127",
+  "f133",
+  "f138",
+  "f144",
+  "f149",
+  "f155",
+  "f160"
+ ],
+ "duree_s": 5.1,
+ "video": "desktop.mp4",
+ "poster": "poster.jpg",
+ "video_mobile": "mobile.mp4",
+ "poster_mobile": "poster-mobile.jpg",
+ "poids_mo": {
+  "desktop.mp4": 1.19,
+  "mobile.mp4": 0.39
+ }
+}
