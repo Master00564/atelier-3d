@@ -1,0 +1,38 @@
+{
+ "job": "boucle-c18ec6f4",
+ "envoye": "1796771703.257",
+ "sortie": "boucle",
+ "images_rendues": 96,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1080x608",
+  "samples": 24,
+  "machines": 3,
+  "s_par_image_median": 23.9,
+  "s_par_image_max": 33.6,
+  "notes": {},
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f010",
+  "f018",
+  "f027",
+  "f036",
+  "f044",
+  "f053",
+  "f061",
+  "f070",
+  "f079",
+  "f087",
+  "f096"
+ ],
+ "duree_s": 4.0,
+ "video": "boucle.mp4",
+ "poster": "poster.webp",
+ "poids_mo": {
+  "boucle.mp4": 0.19
+ }
+}
