@@ -1,0 +1,14 @@
+{
+ "scene": "scenes/piece-video.py",
+ "nb_images": 160,
+ "images": "100-160",
+ "sortie": "video",
+ "largeur": 1920,
+ "format": 1.7777777777777777,
+ "echantillons": 24,
+ "lots": 20,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796768450.114"
+}

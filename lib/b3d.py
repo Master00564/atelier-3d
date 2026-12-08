@@ -66,6 +66,14 @@ def asset(kind, ident, res='2k'):
     return {k: os.path.join(base, v) for k, v in rel.items()} if isinstance(rel, dict) else os.path.join(base, rel)
 
 
+def download(url):
+    """Any public file (an OFL font from github.com/google/fonts, a CC0 asset) cached under its name."""
+    rel = os.path.join('_web', os.path.basename(url.split('?')[0]))
+    if not os.path.exists(os.path.join(ASSETS, rel)):
+        _save(url, ASSETS, rel)
+    return os.path.join(ASSETS, rel)
+
+
 def extension(ident):
     """Enables an extension from extensions.blender.org installed on the machines (job key `extensions`)."""
     bpy.ops.preferences.addon_enable(module=f'bl_ext.blender_org.{ident}')
@@ -176,6 +184,21 @@ def box(name, center, size, mat=None):
     return ob
 
 
+def sweep(mat, width=14.0, depth=8.0, height=7.0, radius=2.5, y=2.0):
+    """Studio backdrop: a floor (z = 0) that curves up into a back wall at `y`, so no horizon line shows."""
+    prof = [(-depth, 0.0), (0.0, 0.0)] + [(radius * math.sin(a), radius * (1 - math.cos(a))) for a in
+                                          (math.pi / 2 * i / 16 for i in range(1, 17))] + [(radius, height)]
+    me = bpy.data.meshes.new('sweep')
+    me.from_pydata([(x, y + py, pz) for py, pz in prof for x in (-width / 2, width / 2)], [],
+                   [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(len(prof) - 1)])
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(mat)
+    ob = bpy.data.objects.new('sweep', me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
 def empty(name, location=(0, 0, 0)):
     o = bpy.data.objects.new(name, None)
     o.location = location
@@ -217,6 +240,15 @@ def model(ident, location, turn=0.0, res='1k'):
             o.parent = root
     root.rotation_euler.z = math.radians(turn)
     return root
+
+
+def ground(obj, z=0.0):
+    """Moves obj (children included) up or down so that its lowest point touches z."""
+    bpy.context.view_layer.update()
+    low = min((o.matrix_world @ Vector(c)).z for o in [obj, *obj.children_recursive] if o.type in ('MESH', 'CURVE', 'FONT')
+              for c in o.bound_box)
+    obj.location.z += z - low
+    return obj
 
 
 def text3d(body, size=1.0, depth=0.08, bevel=0.01, mat=None, location=(0, 0, 0), font=None):
@@ -309,7 +341,8 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k'):
     return bg.inputs['Strength'], tint.inputs[7]
 
 
-def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False):
+def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None):
+    """kind: SUN, AREA, POINT, SPOT; rotation in degrees, or `target` (x, y, z) to aim at."""
     d = bpy.data.lights.new(kind.lower(), kind)
     d.energy, d.color = energy, color
     if kind == 'SUN':
@@ -322,6 +355,8 @@ def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 
     o.location, o.rotation_euler = location, tuple(math.radians(a) for a in rotation)
     o.visible_camera = camera_visible
     bpy.context.scene.collection.objects.link(o)
+    if target:
+        o.constraints.new('TRACK_TO').target = empty('aim_' + d.name, target)
     return o
 
 
