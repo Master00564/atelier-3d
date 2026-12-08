@@ -26,7 +26,7 @@ ids = [l.strip() for l in open('outils/extensions.txt', encoding='utf-8') if l.s
 for ident in ids:
     try:
         b3d.extension(ident)
-        s.note(ident, {'ok': True, 'operators': operators(f'bl_ext.blender_org.{ident}')})
+        s.note(ident, {'ok': True, 'operators': operators(f'bl_ext.user_default.{ident}')})
     except Exception as e:   # noqa: BLE001 - the error itself is the result
         s.note(ident, {'ok': False, 'error': f'{type(e).__name__}: {e}'[:300]})
 b3d.box('cube', (0, 0, 0.5), (1, 1, 1), b3d.color('grey', (0.5, 0.5, 0.5, 1)))

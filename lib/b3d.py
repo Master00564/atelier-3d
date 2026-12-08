@@ -11,7 +11,7 @@ A scene script imports this module, builds its set with the helpers, animates it
 
 Command line (render machines):  blender -b --factory-startup -P scene.py -- <out_dir> <all|none|1,60,160> <width> [aspect]
 Environment: B3D_ASSETS (asset cache, default ./assets), B3D_ENGINE (cycles | eevee, default cycles),
-B3D_SAMPLES (Cycles samples, default 24, always denoised).
+B3D_SAMPLES (Cycles samples, default 128, adaptive, always denoised at high quality).
 render() also writes <out_dir>/b3d-<first frame>.json: engine, device, seconds per frame, notes (s.note), extensions.
 Assets: Poly Haven and ambientCG (both CC0, public APIs, no key), downloaded once and cached.
 """
@@ -100,7 +100,7 @@ def download(url):
 def extension(ident):
     """Enables an extension from extensions.blender.org (all of outils/extensions.txt are installed on the machines).
     Its operators are then in bpy.ops; most need an active object: see references/capacites.md."""
-    bpy.ops.preferences.addon_enable(module=f'bl_ext.blender_org.{ident}')
+    bpy.ops.preferences.addon_enable(module=f'bl_ext.user_default.{ident}')   # installed by outils/extensions.py
     _REPORT['extensions'][ident] = 'enabled'
 
 
@@ -167,8 +167,12 @@ class Scene:
                     setattr(sc.eevee, k, v)
         else:
             r.engine = 'CYCLES'
-            sc.cycles.samples = int(os.environ.get('B3D_SAMPLES', '24'))
-            sc.cycles.use_denoising = True
+            c = sc.cycles   # highest quality: the site's compression takes it from superb to beautiful, never below
+            c.samples, c.use_adaptive_sampling, c.adaptive_threshold = int(os.environ.get('B3D_SAMPLES', '128')), True, 0.01
+            c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
+            c.denoising_input_passes, c.denoising_prefilter, c.denoising_quality = 'RGB_ALBEDO_NORMAL', 'ACCURATE', 'HIGH'
+            c.use_animated_seed = True   # noise changes every frame: no fixed pattern for the denoiser to smear
+            c.use_guiding = True         # path guiding (CPU only): cleaner indirect light through windows
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:

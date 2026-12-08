@@ -46,7 +46,7 @@ jobs:
       - uses: actions/cache@v4
         with: {path: assets, key: "assets-${{ github.run_id }}", restore-keys: "assets-"}
       - uses: actions/cache@v4
-        with: {path: ~/.config/blender/5.3/extensions, key: "ext-${{ hashFiles('outils/extensions.txt') }}", restore-keys: "ext-"}
+        with: {path: ~/.config/blender/5.3/extensions, key: "ext2-${{ hashFiles('outils/extensions.txt') }}", restore-keys: "ext2-"}
       - name: Blender and its extensions
         run: |
           test -x ~/$BLENDER/blender || curl -sL https://download.blender.org/release/Blender5.3/$BLENDER.tar.xz | tar -xJ -C ~

@@ -1,4 +1,4 @@
-"""Renders one lot of a job's frames and keeps them as near-lossless WebP in images/ (smaller to hand over).
+"""Renders one lot of a job's frames and keeps them as lossless WebP in images/ (smaller than PNG, nothing lost).
 Blender's per-sample progress lines are dropped from the log; a Python error in the scene fails the job.
 python3 outils/rendre_lot.py jobs/<job>.json <1,21,41,...> <blender>"""
 import json
@@ -23,6 +23,6 @@ if p.returncode or missing:
     sys.exit(f'Blender exit {p.returncode}, frames missing: {missing}')
 Path('images').mkdir(exist_ok=True)
 for png in Path('png').glob('f*.png'):
-    Image.open(png).convert('RGB').save(Path('images') / f'{png.stem}.webp', 'WEBP', quality=95, method=4)
+    Image.open(png).convert('RGB').save(Path('images') / f'{png.stem}.webp', 'WEBP', lossless=True, method=2)   # no loss before the final encode
 for rapport in [*Path('png').glob('b3d-*.json'), *Path('png').glob('*.glb')]:   # timings and notes (merged by assembler.py), GLB models
     (Path('images') / rapport.name).write_bytes(rapport.read_bytes())

@@ -41,7 +41,7 @@ def poster(nom, crop=False):
     if crop:
         w = round(im.height * 9 / 16)
         im = im.crop(((im.width - w) // 2, 0, (im.width - w) // 2 + w, im.height)).resize((608, 1080), Image.LANCZOS)
-    im.save(out / nom, 'WEBP', quality=75, method=6)   # 1920 px ~97 KB, 608 x 1080 ~34 KB (boutique: 99 and 32 KB)
+    im.save(out / nom, 'WEBP', quality=80, method=6)   # WebP 80, Ali 08/12/2026
 
 
 def planche():
@@ -63,7 +63,7 @@ for glb in sorted(src.glob('*.glb')):   # models exported by the scene (s.export
 if sortie == 'glb':
     pass
 elif sortie == 'images':
-    jeux = job.get('jeux', [[1600, 82], [960, 76]])
+    jeux = job.get('jeux', [[1600, 80], [960, 80]])
     for largeur, qualite in jeux:
         d = out / str(largeur)
         d.mkdir(exist_ok=True)
