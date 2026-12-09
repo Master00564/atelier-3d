@@ -1,0 +1,128 @@
+{
+ "job": "villa-v5",
+ "envoye": "1796841833.115",
+ "sortie": "images",
+ "images_rendues": 1,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1600x900",
+  "samples": 24,
+  "machines": 1,
+  "s_par_image_median": 130.9,
+  "s_par_image_max": 130.9,
+  "notes": {
+   "hdri_sun": {
+    "elevation_deg": 2.5,
+    "turn_deg": 163.4
+   },
+   "plant_cypress_0": {
+    "triangles": 42040,
+    "size_m": [
+     1.2,
+     8
+    ]
+   },
+   "plant_cypress_1": {
+    "triangles": 42040,
+    "size_m": [
+     1.6,
+     10.5
+    ]
+   },
+   "plant_cypress_2": {
+    "triangles": 42040,
+    "size_m": [
+     2.0,
+     13
+    ]
+   },
+   "plant_cypress_3": {
+    "triangles": 42040,
+    "size_m": [
+     2.3,
+     15
+    ]
+   },
+   "plant_spike_5": {
+    "triangles": 2720,
+    "size_m": [
+     0.7,
+     0.6
+    ]
+   },
+   "plant_spike_6": {
+    "triangles": 2720,
+    "size_m": [
+     0.8,
+     0.7
+    ]
+   },
+   "plant_spike_7": {
+    "triangles": 2720,
+    "size_m": [
+     1.5,
+     1.0
+    ]
+   },
+   "plant_agave_8": {
+    "triangles": 272,
+    "size_m": [
+     1.4,
+     0.9
+    ]
+   },
+   "plant_bush_9": {
+    "triangles": 9232,
+    "size_m": [
+     0.9,
+     0.7
+    ]
+   },
+   "plant_bush_10": {
+    "triangles": 9232,
+    "size_m": [
+     1.4,
+     1.1
+    ]
+   },
+   "scatter_hills_model_island_tree_01_0": {
+    "seeded_area_m2": 876376.7,
+    "variants": 1,
+    "copies_per_density_unit": 876377
+   },
+   "scatter_left_model_searsia_lucida": {
+    "seeded_area_m2": 15507.5,
+    "variants": 7,
+    "copies_per_density_unit": 15507
+   },
+   "scatter_right_model_searsia_lucida": {
+    "seeded_area_m2": 17608.6,
+    "variants": 7,
+    "copies_per_density_unit": 17609
+   },
+   "scatter_back_model_searsia_lucida": {
+    "seeded_area_m2": 7870.7,
+    "variants": 7,
+    "copies_per_density_unit": 7871
+   },
+   "counts": {
+    "lamps": 75,
+    "plants": 4043,
+    "stones": 1500
+   }
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001"
+ ],
+ "jeux": [
+  1600
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.2
+ }
+}
