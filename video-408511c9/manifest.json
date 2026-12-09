@@ -1,6 +1,6 @@
 {
  "job": "video-408511c9",
- "envoye": "1796831902.851",
+ "envoye": "1796834117.672",
  "sortie": "video",
  "images_rendues": 144,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1920x1080",
   "samples": 24,
   "machines": 20,
-  "s_par_image_median": 152.7,
-  "s_par_image_max": 265.6,
+  "s_par_image_median": 122.7,
+  "s_par_image_max": 272.2,
   "notes": {
    "plan": {
     "image": "plan-0c29757005.png",
@@ -104,10 +104,10 @@
   "f144"
  ],
  "psnr_db": {
-  "desktop.mp4": 30.249599,
-  "desktop.webm": 36.186788,
-  "mobile.mp4": 31.668166,
-  "mobile.webm": 36.330469
+  "desktop.mp4": 30.177163,
+  "desktop.webm": 36.212428,
+  "mobile.mp4": 31.537117,
+  "mobile.webm": 36.358273
  },
  "duree_s": 12.0,
  "video": "desktop.mp4",
@@ -118,8 +118,8 @@
  "poster_mobile": "poster-mobile.webp",
  "poids_mo": {
   "desktop.mp4": 2.74,
-  "desktop.webm": 2.77,
+  "desktop.webm": 2.78,
   "mobile.mp4": 0.95,
-  "mobile.webm": 0.97
+  "mobile.webm": 0.98
  }
 }
