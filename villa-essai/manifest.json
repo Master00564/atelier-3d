@@ -1,0 +1,63 @@
+{
+ "job": "villa-essai",
+ "envoye": "1796781189.984",
+ "sortie": "images",
+ "images_rendues": 5,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "640x360",
+  "samples": 1,
+  "machines": 5,
+  "s_par_image_median": 55.6,
+  "s_par_image_max": 89.0,
+  "notes": {
+   "scatter_lawn": {
+    "up_area_m2": 1733.7,
+    "instances_at_density": 0
+   },
+   "glow_inputs": [
+    "Image",
+    "Type",
+    "Quality",
+    "Threshold",
+    "Smoothness",
+    "Clamp",
+    "Maximum",
+    "Strength",
+    "Saturation",
+    "Tint",
+    "Size",
+    "Streaks",
+    "Streaks Angle",
+    "Iterations",
+    "Fade",
+    "Color Modulation",
+    "Diagonal",
+    "Sun Position",
+    "Jitter",
+    "Kernel Data Type",
+    "Kernel",
+    "Kernel"
+   ]
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f080",
+  "f104",
+  "f124",
+  "f144"
+ ],
+ "jeux": [
+  1600,
+  960
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.1,
+  "960": 0.1
+ }
+}
