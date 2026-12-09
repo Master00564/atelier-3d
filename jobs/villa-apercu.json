@@ -1,18 +1,18 @@
 {
  "scene": "scenes/villa-apercu.py",
  "nb_images": 144,
- "images": "1,60,92,108,124,144",
+ "images": "124,144",
  "sortie": "images",
  "largeur": 1600,
  "format": 1.7777777777777777,
  "qualite": "haute",
  "echantillons": 24,
  "guidage": false,
- "lots": 6,
+ "lots": 2,
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796788266.691",
+ "envoye": "1796788604.889",
  "jeux": [
   [
    1600,

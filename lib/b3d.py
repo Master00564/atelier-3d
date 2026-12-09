@@ -30,6 +30,7 @@ import bpy
 ASSETS = os.environ.get('B3D_ASSETS', os.path.join(os.getcwd(), 'assets'))
 _API = 'https://api.polyhaven.com'
 _SOURCES = []   # meshes scatter() instances: hidden while Freestyle lines render
+_VARIANTS = {}  # model name -> its prepared meshes, so a model scattered twice is merged once
 _REPORT = {'notes': {}, 'extensions': {}}
 
 
@@ -456,6 +457,8 @@ def _variants(source):
     Each comes back with its origin at its own foot centre, parked out of shot."""
     if source.type == 'MESH':
         return [source]
+    if source.name in _VARIANTS:                       # a model scattered twice (trees and shrubs) is merged once
+        return _VARIANTS[source.name]
     meshes = [o for o in source.children_recursive if o.type == 'MESH']
     boxes = [bounds([o]) for o in meshes]
     groups = []
@@ -487,6 +490,7 @@ def _variants(source):
         v.matrix_world = Matrix.Translation((0, 0, -500))    # instances ignore its place; out of every shot
         v.name = f'{source.name}_{k}'
         out.append(v)
+    _VARIANTS[source.name] = out
     return out
 
 
@@ -563,7 +567,8 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
         l.new(inst.outputs['Instances'], join.inputs['Geometry'])
         for ray in ('camera', 'diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'):
             setattr(v, f'visible_{ray}', False)    # the source itself unseen (hide_render would drop it from the render)
-        _SOURCES.append(v)                         # render(): hidden on frames with lines (Freestyle loads every source mesh)
+        if v not in _SOURCES:
+            _SOURCES.append(v)                     # render(): hidden on frames with lines (Freestyle loads every source mesh)
     l.new(join.outputs['Geometry'], go.inputs['Geometry'])
     _REPORT['notes'][f'scatter_{surface.name}_{source.name}'] = {'seeded_area_m2': round(area, 1), 'variants': len(variants),
                                                                   'copies_per_density_unit': round(area)}
