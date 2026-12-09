@@ -1274,7 +1274,8 @@ class Plan:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         spec = {'size': [round((self.x[1] - self.x[0]) * self.k), round((self.y[1] - self.y[0]) * self.k)],
                 'ops': self.ops, 'font': font, 'out': path}
-        json.dump(spec, open(path + '.json', 'w', encoding='utf-8'))
+        with open(path + '.json', 'w', encoding='utf-8') as f:
+            json.dump(spec, f)
         exe = sys.executable if importlib.util.find_spec('PIL') else 'python3'   # Blender's Python has no Pillow
         subprocess.run([exe, '-c', _PLAN_INK, path + '.json'], check=True)
         return path
