@@ -1,17 +1,17 @@
 {
  "job": "images-c18ec6f4",
- "envoye": "1796822090.431",
+ "envoye": "1796822250.732",
  "sortie": "images",
  "images_rendues": 4,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "960x540",
-  "samples": 1,
+  "size": "1280x720",
+  "samples": 24,
   "machines": 4,
-  "s_par_image_median": 9.0,
-  "s_par_image_max": 9.5,
+  "s_par_image_median": 22.9,
+  "s_par_image_max": 25.2,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
@@ -37,7 +37,7 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.0,
+  "1600": 0.1,
   "960": 0.0
  }
 }
