@@ -3,7 +3,7 @@ pool, trees as circles, shore, dock) grows into a white model with architect's l
 villa by the sea (stucco, teak, stone, glass, lit pool, furnished lit living room), the void opens onto a sunset over
 mountains, gardens grow, lamps come on, the camera comes down from the plan to a drone view from the sea.
 144 frames (12 s at 12 renders a second).
-Tools shown: box, disc, window, bevel, wear, marks, terrain, appear(hide=False), s.lines(exclude=), reveal, void,
+Tools shown: box, disc, window, bevel, wear, marks, terrain, appear(hide=False), s.lines(exclude=), s.grade, reveal, void,
 hdri(sun_toward=), light(kelvin), model, instance, scatter (a forest of whole tree models), ocean, haze, glow, frame,
 camera(shift_y).
 Change the volumes, the materials and the site: the rest adapts.
@@ -176,4 +176,5 @@ b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35, s
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
 s.glow(strength=0.25, threshold=1.5)
+s.grade(warm=0.3, contrast=0.04, saturation=1.06)   # warmer whites, a soft S-curve: the evening reads
 s.render()
