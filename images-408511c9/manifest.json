@@ -1,17 +1,17 @@
 {
  "job": "images-408511c9",
- "envoye": "1796839305.959",
+ "envoye": "1796839849.037",
  "sortie": "images",
- "images_rendues": 1,
+ "images_rendues": 2,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - Medium High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 1,
-  "s_par_image_median": 119.3,
-  "s_par_image_max": 119.3,
+  "machines": 2,
+  "s_par_image_median": 178.9,
+  "s_par_image_max": 178.9,
   "notes": {
    "plan": {
     "image": "plan-6aa9ff7ada.png",
@@ -90,6 +90,7 @@
   "extensions": {}
  },
  "planche": [
+  "f100",
   "f144"
  ],
  "jeux": [
@@ -97,6 +98,6 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.2
+  "1600": 0.5
  }
 }
