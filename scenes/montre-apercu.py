@@ -1,6 +1,7 @@
 """Example loop: a product on a black void (the dark-studio technique of high-end product films).
 Tools shown: hdri(background=black) so reflections stay but the camera sees black, rig('strips') + a soft rig('studio')
 sized from the object (no floor: a gloss floor seen at a grazing angle mirrors the bright studio and turns grey),
+a matte near-black wall behind it with a soft spot pool (depth without a floor),
 frame() for any object size, spread() + explode() for an exploded view that closes again, a hand turning exactly one
 turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms the highlights.
 Swap the model and the colours: the calls adapt to the new size by themselves.
@@ -10,6 +11,8 @@ Swap the model and the colours: the calls adapt to the new size by themselves.
 import math
 import os
 import sys
+
+from mathutils import Vector
 
 sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__file__))))
 import b3d  # noqa: E402
@@ -33,7 +36,15 @@ b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (
 b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-16))), (N // 2 + 1, (math.radians(-2), 0, math.radians(16))),
                                   (N + 1, (math.radians(4), 0, math.radians(-16)))])
 
-loc, aim = b3d.frame([watch], direction=(0.75, -1, 0.2), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
+view = Vector((0.75, -1, 0.2)).normalized()               # from the watch towards the camera
+centre, size = b3d.bounds([watch])
+wall = b3d.box('backdrop', centre - view * 4 * size.length, (12, 0.02, 12), b3d.color('backdrop', (0.05, 0.045, 0.04, 1), rough=0.85))
+wall.rotation_euler = view.to_track_quat('Y', 'Z').to_euler()                  # faces the camera
+pool = b3d.light('SPOT', centre + Vector((0, 0, 2.2)) + view * 0.6, energy=600, color=(1.0, 0.86, 0.7),
+                 target=tuple(centre - view * 4 * size.length + Vector((0, 0, 0.25))))
+pool.data.spot_size, pool.data.spot_blend = math.radians(40), 1.0              # a soft warm pool behind the watch
+
+loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
 dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
 b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=85, focus=dist, fstop=4.0)
 s.glow(strength=0.35, threshold=0.9)
