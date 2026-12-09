@@ -1,0 +1,76 @@
+{
+ "job": "villa-video",
+ "envoye": "1796786726.393",
+ "sortie": "video",
+ "images_rendues": 144,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1920x1080",
+  "samples": 24,
+  "machines": 20,
+  "s_par_image_median": 111.5,
+  "s_par_image_max": 196.4,
+  "notes": {
+   "tree_size_m": [
+    24.4,
+    19.2,
+    19.5
+   ],
+   "scatter_hills_model_jacaranda_tree": {
+    "seeded_area_m2": 34574.1,
+    "variants": 1,
+    "copies_per_density_unit": 34574
+   },
+   "scatter_lawn_model_shrub_02": {
+    "seeded_area_m2": 6361.7,
+    "variants": 4,
+    "copies_per_density_unit": 6362
+   },
+   "rock_size_m": [
+    3.2,
+    4.1,
+    2.0
+   ],
+   "hdri_sun": {
+    "elevation_deg": 2.5,
+    "turn_deg": 212.0
+   }
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f014",
+  "f027",
+  "f040",
+  "f053",
+  "f066",
+  "f079",
+  "f092",
+  "f105",
+  "f118",
+  "f131",
+  "f144"
+ ],
+ "psnr_db": {
+  "desktop.mp4": 35.148207,
+  "desktop.webm": 38.779877,
+  "mobile.mp4": 35.30373,
+  "mobile.webm": 37.394175
+ },
+ "duree_s": 12.0,
+ "video": "desktop.mp4",
+ "video_webm": "desktop.webm",
+ "poster": "poster.webp",
+ "video_mobile": "mobile.mp4",
+ "video_mobile_webm": "mobile.webm",
+ "poster_mobile": "poster-mobile.webp",
+ "poids_mo": {
+  "desktop.mp4": 2.14,
+  "desktop.webm": 1.66,
+  "mobile.mp4": 0.61,
+  "mobile.webm": 0.43
+ }
+}
