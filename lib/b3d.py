@@ -460,9 +460,13 @@ def _variants(source):
     meshes = [o for o in source.children_recursive if o.type == 'MESH']
     boxes = [bounds([o]) for o in meshes]
     groups = []
-    for i, (c, sz) in enumerate(boxes):                # variants = groups of boxes that overlap in plan
-        hit = [gr for gr in groups if any(abs(c.x - boxes[j][0].x) * 2 < sz.x + boxes[j][1].x and
-                                          abs(c.y - boxes[j][0].y) * 2 < sz.y + boxes[j][1].y for j in gr)]
+    def same(a, b):                                    # parts of one object: their plans overlap by more than half
+        (ca, sa), (cb, sb) = a, b
+        ix = min(ca.x + sa.x / 2, cb.x + sb.x / 2) - max(ca.x - sa.x / 2, cb.x - sb.x / 2)
+        iy = min(ca.y + sa.y / 2, cb.y + sb.y / 2) - max(ca.y - sa.y / 2, cb.y - sb.y / 2)
+        return ix > 0 and iy > 0 and ix * iy > 0.5 * min(sa.x * sa.y, sb.x * sb.y)
+    for i, box in enumerate(boxes):                    # variants side by side touch at the edges only
+        hit = [gr for gr in groups if any(same(box, boxes[j]) for j in gr)]
         merged_group = [i] + [j for gr in hit for j in gr]
         groups = [gr for gr in groups if gr not in hit] + [merged_group]
     out = []

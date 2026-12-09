@@ -20,7 +20,7 @@ sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__f
 import b3d  # noqa: E402
 
 N = 144
-s = b3d.Scene(frames=N, exposure=1.0, look='Medium High Contrast')   # dusk: the sky lights everything softly
+s = b3d.Scene(frames=N, exposure=0.7, look='Medium High Contrast')   # dusk: the sky lights everything softly
 random.seed(4)
 SHORE = -20.0                                             # the plateau ends here, the sea starts below (metres)
 
@@ -31,7 +31,7 @@ teak = b3d.pbr('teak_veneer', scale=0.8)[0]
 oak_floor = b3d.pbr('oak_veneer_01', per_object=True, rough=(0.2, 0.45))[0]
 concrete = b3d.pbr('brushed_concrete_04', scale=0.4)[0]
 cliff = b3d.pbr('rock_face_03', scale=0.15)[0]
-lawn = b3d.pbr('acg:Grass004', scale=0.35, rough=(0.75, 1.0))[0]       # grass is matte
+lawn = b3d.pbr('acg:Grass004', scale=0.35, rough=(0.75, 1.0), tint=(1.15, 0.8))[0]   # grass is matte, a deeper green
 meadow = b3d.pbr('aerial_grass_rock', scale=0.04, rough=(0.8, 1.0))[0]  # photographed from above: right for hills seen from the air
 frame_mat = b3d.preset('black_metal', rgba=(0.035, 0.03, 0.025, 1), name='frames')
 glass = b3d.preset('window', name='window_glass')
@@ -132,7 +132,7 @@ sweeps = [b3d.reveal(built, front=-40, axis=(1, 0.35, 0), soft=4.0),
           b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
 for sw in sweeps:   # slow across the house, then fast to the far end of the site
     b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240)])
-b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(-0.14, 1.0))  # sunset over the sea, sun placed in frame top left
+b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(0.03, 1.0))   # sunset over the sea, sun 15 deg left of the view: in frame top left
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
 ground = [sea_obj, far_obj, plateau, cliff_wall, hills, seabed]
@@ -164,9 +164,9 @@ b3d.key(pool_light.data, 'energy', [(1, 0), (104, 0), (128, 400)])
 
 # ---------------------------------------------------------------- camera (plan from above -> drone view from the sea), post
 house = volumes[:-len(dock + stairs)]
-start, aim = b3d.frame(house, direction=(-0.3, -1, 1.9), lens=24, fill=0.62)
-end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.34), lens=24, fill=0.5)   # 18 deg above: horizon ~21 % from the top
-b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=24, shift_y=0.06)   # the sun 4 deg up shows
+start, aim = b3d.frame(house, direction=(-0.3, -1, 1.9), lens=35, fill=0.62)
+end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.33), lens=35, fill=0.6)   # 18 deg above, further back: sea in the foreground
+b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35, shift_y=0.1)   # +6 deg: horizon ~13 % from the top
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
 s.glow(strength=0.25, threshold=1.5)
