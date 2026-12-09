@@ -444,11 +444,12 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
     return root
 
 
-def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None):
+def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None, avoid=(), margin=1.0):
     """Scatters instances of `source` (a mesh, or a whole model() such as a tree: merged into one) over `surface`:
     density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
     cheap but not free: the report gives the seeded area (instances = area x density); past ~150 000 instances a
-    16 GB machine runs short. within=((x, y), radius): only that far from a point (near the house, near the camera).
+    16 GB machine runs short. within=((x, y), radius): only that far from a point (near the house, near the camera);
+    avoid=[objects]: nothing closer than `margin` metres to them (the house, a terrace, paths, a dock).
     The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
     g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
@@ -475,7 +476,7 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
         merged = copies[0]
         merged.data.transform(Matrix.Translation(-source.matrix_world.translation) @ merged.matrix_world)
         merged.matrix_world = Matrix()
-        merged.name, merged.hide_render = f'{source.name}_scatter', True
+        merged.name = f'{source.name}_scatter'
         source = merged
     sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
     sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale
@@ -500,6 +501,21 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
         l.new(pos.outputs['Position'], flat.inputs[0]); l.new(flat.outputs[0], far.inputs[0])
         l.new(far.outputs['Value'], sock(near, 'A', 'VALUE')); l.new(keep, both.inputs[0]); l.new(near.outputs[0], both.inputs[1])
         keep, area = both.outputs[0], min(area, math.pi * radius ** 2)
+    if avoid:
+        join_av = n.new('GeometryNodeJoinGeometry')
+        for o in avoid:
+            oi = n.new('GeometryNodeObjectInfo'); oi.transform_space = 'RELATIVE'
+            oi.inputs['Object'].default_value = o
+            l.new(oi.outputs['Geometry'], join_av.inputs['Geometry'])
+        prox, clear, both2 = n.new('GeometryNodeProximity'), n.new('FunctionNodeCompare'), n.new('FunctionNodeBooleanMath')
+        prox.target_element = 'FACES'
+        l.new(join_av.outputs['Geometry'], next(i for i in prox.inputs if i.type == 'GEOMETRY'))
+        clear.data_type, clear.operation = 'FLOAT', 'GREATER_THAN'
+        sock(clear, 'B', 'VALUE').default_value = margin
+        l.new(prox.outputs['Distance'], sock(clear, 'A', 'VALUE'))
+        both2.operation = 'AND'
+        l.new(keep, both2.inputs[0]); l.new(clear.outputs[0], both2.inputs[1])
+        keep = both2.outputs[0]
     l.new(keep, dist.inputs['Selection'])
     _REPORT['notes'][f'scatter_{surface.name}'] = {'seeded_area_m2': round(area, 1), 'instances_per_density_unit': round(area)}
     l.new(dist.outputs['Points'], inst.inputs['Points'])
@@ -512,14 +528,17 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     l.new(gi.outputs['Geometry'], join.inputs['Geometry'])
     l.new(inst.outputs['Instances'], join.inputs['Geometry'])
     l.new(join.outputs['Geometry'], go.inputs['Geometry'])
+    for ray in ('camera', 'diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'):
+        setattr(source, f'visible_{ray}', False)   # the source itself unseen; hide_render would drop it from the render (no instances)
     mod = surface.modifiers.new('scatter', 'NODES')
     mod.node_group = g
     return dist.inputs['Density']   # key it from 0 to make the cover grow in
 
 
 def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100)):
-    """Hills: a grid lifted by fractal noise, flat along its front edge (-y) and rising over `rise` metres behind it,
-    so it sits behind a subject on flat ground (turn the object for another side). Put trees on it with scatter()."""
+    """Hills: a grid lifted by fractal noise, flat along its front (-y), left and right edges and rising over `rise`
+    metres inside them, so it sits behind a subject on flat ground without a cut edge (turn the object for another side).
+    Put trees on it with scatter()."""
     import bmesh
     from mathutils import noise
     me, bm = bpy.data.meshes.new(name), bmesh.new()
@@ -528,7 +547,7 @@ def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0,
     sx, sy = size
     for v in bm.verts:
         x, y = v.co.x / half * sx / 2, v.co.y / half * sy / 2
-        t = min(max((y + sy / 2) / rise, 0.0), 1.0)
+        t = min(max(min(y + sy / 2, x + sx / 2, sx / 2 - x) / rise, 0.0), 1.0)
         n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / 90.0, 1.0, 2.0, 5)
         v.co = (x, y, height * t * t * (3 - 2 * t) * min(max(0.55 + 0.6 * n, 0.0), 1.4))
     bm.to_mesh(me)
@@ -662,9 +681,10 @@ def preset(kind, rgba=None, name=None, emission=0.0):
     return m
 
 
-def wear(materials, breakup=0.25, grime=0.0, grime_color=(0.05, 0.04, 0.03), distance=0.3, scale=6.0):
+def wear(materials, breakup=0.25, grime=0.0, grime_color=(0.05, 0.04, 0.03), distance=0.3, scale=6.0, patches=0.0):
     """What makes surfaces stop looking CG: roughness broken up by noise (+-breakup, never a flat value) and optional
-    grime darkening crevices (ambient occlusion within `distance` metres). Works on pbr(), preset() and model materials."""
+    grime darkening crevices (ambient occlusion within `distance` metres); patches: colour varied +-patches over tens of
+    metres (lawns, hills, big walls: no visible repeat of the texture). Works on pbr(), preset() and model materials."""
     for m in materials:
         n, l = m.node_tree.nodes, m.node_tree.links
         p = next((x for x in n if x.type == 'BSDF_PRINCIPLED'), None)
@@ -683,6 +703,19 @@ def wear(materials, breakup=0.25, grime=0.0, grime_color=(0.05, 0.04, 0.03), dis
         else:
             rmul.inputs[0].default_value = rin.default_value
         l.new(span.outputs[0], rmul.inputs[1]); l.new(rmul.outputs[0], rin)
+        if patches:
+            big, vary = n.new('ShaderNodeTexNoise'), n.new('ShaderNodeMapRange')
+            big.inputs['Scale'].default_value, big.inputs['Detail'].default_value = 0.03, 3.0
+            co2 = n.new('ShaderNodeTexCoord'); l.new(co2.outputs['Object'], big.inputs['Vector'])
+            vary.inputs['To Min'].default_value, vary.inputs['To Max'].default_value = 1 - patches, 1 + patches
+            l.new(big.outputs['Fac'], vary.inputs['Value'])
+            hsv = n.new('ShaderNodeHueSaturation')
+            bc = p.inputs['Base Color']
+            if bc.links:
+                l.new(bc.links[0].from_socket, hsv.inputs['Color'])
+            else:
+                hsv.inputs['Color'].default_value = bc.default_value
+            l.new(vary.outputs[0], hsv.inputs['Value']); l.new(hsv.outputs['Color'], bc)
         if grime:
             ao, inv, dirt = n.new('ShaderNodeAmbientOcclusion'), n.new('ShaderNodeMath'), n.new('ShaderNodeMix')
             ao.inputs['Distance'].default_value, ao.samples = distance, 8
@@ -859,10 +892,10 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=No
     return bg.inputs['Strength'], tint.inputs[7]
 
 
-def marks(circles=(), lines=(), z=0.02, color=(0.78, 0.88, 1.0), width=0.04, glow=3.0):
+def marks(circles=(), lines=(), z=0.02, color=(0.78, 0.88, 1.0), width=0.04, glow=3.0, fade=None):
     """Plan symbols drawn on the ground in glowing lines: circles [((x, y), radius)] for trees and pools, polylines
-    [[(x, y), ...]] for paths and property lines, like an architect's site plan. Returns the glow strength socket:
-    key it to 0 when the real world takes over (hide the object after)."""
+    [[(x, y), ...]] for paths and property lines, like an architect's site plan. fade=(start, end): the lines fade out
+    over those frames and are gone after (no dark lines left on the ground). Returns the object."""
     cu = bpy.data.curves.new('marks', 'CURVE')
     cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', width / 2, 1
     for (cx, cy), r in circles:
@@ -883,7 +916,10 @@ def marks(circles=(), lines=(), z=0.02, color=(0.78, 0.88, 1.0), width=0.04, glo
     m.node_tree.links.new(e.outputs[0], out.inputs['Surface'])
     cu.materials.append(m)
     ob.visible_shadow = False
-    return e.inputs['Strength']
+    if fade:
+        key(e.inputs['Strength'], 'default_value', [(1, glow), (fade[0], glow), (fade[1], 0.0)])
+        key(ob, 'hide_render', [(1, False), (fade[1], False), (fade[1] + 1, True)], interp='CONSTANT')
+    return ob
 
 
 def void(color=(0, 0, 0), amount=1.0):

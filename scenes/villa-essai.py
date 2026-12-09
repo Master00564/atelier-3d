@@ -44,6 +44,7 @@ for m in (water, sea, sea_far):
     next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['IOR'].default_value = 1.33
 b3d.wear([stucco, concrete, stone], breakup=0.25, grime=0.5)   # weathered corners, no flat roughness
 b3d.wear([teak, oak_floor, cliff], breakup=0.2)
+b3d.wear([lawn, meadow], breakup=0.15, patches=0.18)                    # no visible repeat over 100 m of grass
 
 # ---------------------------------------------------------------- site: a lawn plateau on the shore, cliff, sea to the horizon
 plateau = b3d.box('lawn', (40, SHORE + 85, -0.05), (160, 170, 0.1), lawn)          # a headland: sea in front and on the left
@@ -110,7 +111,12 @@ while len(tree_spots) < 18:                                              # aroun
 trees = [b3d.instance(tree, (x, y, 0), turn=random.uniform(0, 360), scale=sc) for (x, y), sc in tree_spots]
 forest = b3d.scatter(hills, tree, density=0.0, scale=(0.3, 0.55), seed=5)
 b3d.key(forest, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.02)])    # ~34 000 m2 x 0.02 = ~680 trees, after the lines are off
-for o in (tree, *tree.children_recursive, rock, *rock.children_recursive):
+shrubs = [b3d.model(i, (0, 0, -60)) for i in ('shrub_02', 'shrub_04')]
+s.note('shrub_sizes_m', [[round(v, 1) for v in b3d.bounds([sh])[1]] for sh in shrubs])
+for k, sh in enumerate(shrubs):                                          # a dense garden, kept off the terrace, the stairs and the dock
+    cover = b3d.scatter(plateau, sh, density=0.0, scale=(1.0, 1.8), seed=11 + k, within=((0, 0), 45), avoid=[terrace, *stairs, *dock], margin=1.2)
+    b3d.key(cover, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.04)])  # ~5 000 m2 x 0.04 = ~200 of each
+for o in (tree, *tree.children_recursive, rock, *rock.children_recursive, *[x for sh in shrubs for x in (sh, *sh.children_recursive)]):
     o.hide_render = True                                                 # sources out of shot; their copies render
 for obj in trees:
     b3d.appear(obj, random.randint(96, 112), length=16, mode='grow')
@@ -118,10 +124,9 @@ for obj in rocks:
     b3d.appear(obj, 60, length=2, mode='pop')
 s.note('rock_size_m', [round(v, 1) for v in b3d.bounds([rocks[0]])[1]])
 
-site = b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots],   # crown ~ 24 m x scale
-                 lines=[[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
-                        [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]])
-b3d.key(site, 'default_value', [(1, 3.0), (60, 3.0), (96, 0.0)])
+b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots],   # crown ~ 24 m x scale
+          lines=[[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
+                        [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]], fade=(60, 96))
 
 # ---------------------------------------------------------------- model -> real, void -> sunset, lines fading out
 built = [stone, stucco, teak, oak_floor, concrete, frame_mat, glass, water, tiles]
