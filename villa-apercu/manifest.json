@@ -1,6 +1,6 @@
 {
  "job": "villa-apercu",
- "envoye": "1796789871.145",
+ "envoye": "1796790537.539",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 1,
-  "s_par_image_median": 118.3,
-  "s_par_image_max": 118.3,
+  "s_par_image_median": 95.1,
+  "s_par_image_max": 95.1,
   "notes": {
    "tree_size_m": [
     24.4,
