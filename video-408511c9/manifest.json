@@ -1,6 +1,6 @@
 {
  "job": "video-408511c9",
- "envoye": "1796834117.672",
+ "envoye": "1796840656.863",
  "sortie": "video",
  "images_rendues": 144,
  "rendu": {
@@ -10,49 +10,49 @@
   "size": "1920x1080",
   "samples": 24,
   "machines": 20,
-  "s_par_image_median": 122.7,
-  "s_par_image_max": 272.2,
+  "s_par_image_median": 156.2,
+  "s_par_image_max": 393.3,
   "notes": {
    "plan": {
-    "image": "plan-0c29757005.png",
-    "strokes": 8077
+    "image": "plan-6aa9ff7ada.png",
+    "strokes": 9080
    },
    "hdri_sun": {
     "elevation_deg": 2.5,
     "turn_deg": 181.5
    },
    "plant_cypress_0": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     1.6,
+     1.4,
      9.0
     ]
    },
    "plant_cypress_1": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     2.2,
+     1.8,
      12.0
     ]
    },
    "plant_cypress_2": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     2.7,
+     2.3,
      15.0
     ]
    },
-   "plant_bush_5": {
-    "triangles": 2620,
+   "plant_spike_5": {
+    "triangles": 2720,
     "size_m": [
-     0.8,
+     0.7,
      0.6
     ]
    },
    "plant_bush_6": {
-    "triangles": 3020,
+    "triangles": 9232,
     "size_m": [
-     1.1,
+     1.7,
      0.9
     ]
    },
@@ -63,28 +63,28 @@
    ],
    "stones": 9,
    "scatter_hills_model_island_tree_01_0": {
-    "seeded_area_m2": 881435.8,
+    "seeded_area_m2": 873872.6,
     "variants": 1,
-    "copies_per_density_unit": 881436
+    "copies_per_density_unit": 873873
    },
    "scatter_hills_cypress.002": {
-    "seeded_area_m2": 881435.8,
+    "seeded_area_m2": 873872.6,
     "variants": 1,
-    "copies_per_density_unit": 881436
+    "copies_per_density_unit": 873873
    },
    "scatter_land_model_searsia_lucida": {
-    "seeded_area_m2": 61872.3,
+    "seeded_area_m2": 61488.6,
     "variants": 7,
-    "copies_per_density_unit": 61872
+    "copies_per_density_unit": 61489
    },
    "counts": {
-    "olives": 300,
-    "cypresses": 55,
-    "shrubs": 295,
+    "olives": 295,
+    "cypresses": 93,
+    "shrubs": 286,
     "lavender": 312,
     "hedges": 142,
-    "rocks": 570,
-    "lamps": 135
+    "rocks": 1140,
+    "lamps": 131
    }
   },
   "extensions": {}
@@ -104,10 +104,10 @@
   "f144"
  ],
  "psnr_db": {
-  "desktop.mp4": 30.177163,
-  "desktop.webm": 36.212428,
-  "mobile.mp4": 31.537117,
-  "mobile.webm": 36.358273
+  "desktop.mp4": 30.295661,
+  "desktop.webm": 36.211858,
+  "mobile.mp4": 31.520342,
+  "mobile.webm": 36.655401
  },
  "duree_s": 12.0,
  "video": "desktop.mp4",
@@ -117,9 +117,9 @@
  "video_mobile_webm": "mobile.webm",
  "poster_mobile": "poster-mobile.webp",
  "poids_mo": {
-  "desktop.mp4": 2.74,
-  "desktop.webm": 2.78,
-  "mobile.mp4": 0.95,
+  "desktop.mp4": 2.77,
+  "desktop.webm": 2.87,
+  "mobile.mp4": 0.96,
   "mobile.webm": 0.98
  }
 }
