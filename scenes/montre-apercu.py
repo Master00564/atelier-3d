@@ -56,6 +56,12 @@ wall.rotation_euler = view.to_track_quat('Y', 'Z').to_euler()                  #
 pool = b3d.light('SPOT', centre + Vector((0, 0, 2.2)) + view * 0.6, energy=4000, color=(1.0, 0.86, 0.7),
                  target=tuple(centre - view * 4 * size.length + Vector((0, 0, 0.25))))
 pool.data.spot_size, pool.data.spot_blend = math.radians(34), 1.0              # a soft warm pool behind the watch
+bpy.context.view_layer.update()
+dial = (watch.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
+mirror = -view.reflect(dial)                                # where a light must be for the crystal to show it to the camera
+d = 1.5 * size.length
+b3d.light('AREA', centre + mirror * d, energy=40 * d * d, size=0.08 * d, size_y=1.2 * d, target=tuple(centre))   # glint: slides across with the sway
+s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v.x for v in case)) / 2), 2))
 
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
 dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
