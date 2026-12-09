@@ -1,8 +1,10 @@
 """Renders one lot of a job's frames and keeps them as lossless WebP in images/ (smaller than PNG, nothing lost).
 Blender's per-sample progress lines are dropped from the log; a Python error in the scene fails the job.
 python3 outils/rendre_lot.py jobs/<job>.json <1,21,41,...> <blender>"""
+import collections
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -17,7 +19,7 @@ env = dict(os.environ, B3D_LIB=str(Path('lib').resolve()), B3D_ASSETS=str(Path('
            B3D_GUIDING='1' if job.get('guidage') else '0')
 cmd = [blender, '-b', '--factory-startup', '--python-exit-code', '1', '-P', job['scene'], '--', 'png', lot,
        str(job.get('largeur', 1920)), str(job.get('format', 16 / 9))]
-last, stop = [''], []
+last, stop, seen, tail = [''], [], collections.Counter(), collections.deque(maxlen=12)
 
 
 def memoire(p):
@@ -40,13 +42,19 @@ with subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.ST
     for line in p.stdout:
         if line.startswith('Fra:') or '| Sample ' in line:
             last[0] = line
-        else:
+            continue
+        kind = re.sub(r'\d+', '#', line.strip())
+        seen[kind] += 1
+        if seen[kind] <= 3:                    # a line repeated by the thousand is shown 3 times, then counted
             print(line, end='', flush=True)
-if stop:
-    sys.exit(stop[0])
+            tail.append(line.strip()[:200])
 missing = [f for f in lot.split(',') if not Path(f'png/f{int(f):03d}.png').exists()]
-if p.returncode or missing:
-    sys.exit(f'Blender exit {p.returncode}, frames missing: {missing}')
+if stop or p.returncode or missing:
+    cause = stop[0] if stop else f'Blender exit {p.returncode}, frames missing: {missing}'
+    flood = [f'{n} x {k[:120]}' for k, n in seen.most_common(3) if n > 3]
+    message = ' | '.join([cause, *flood, 'last: ' + ' / '.join(list(tail)[-6:])])
+    print('::error::' + ' '.join(message.replace('%', '%25').split()), flush=True)   # one line: an annotation
+    sys.exit(cause)
 Path('images').mkdir(exist_ok=True)
 for png in Path('png').glob('f*.png'):
     Image.open(png).convert('RGB').save(Path('images') / f'{png.stem}.webp', 'WEBP', lossless=True, method=2)   # no loss before the final encode
