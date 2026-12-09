@@ -75,6 +75,8 @@ s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v
 # light: a dim studio for soft reflections (the camera sees black), strips for the lines of light, a sweep that circles
 b3d.hdri('studio_small_09', strength=0.15, background=(0, 0, 0))
 strips = b3d.rig('strips', [watch], power=1.2)
+for lp, k in zip(strips, (0.3, 0.3, 0.7, 2.2)):     # rims and top softer (at 26 deg their bands burn the case edge), the front
+    lp.data.energy *= k                              # fill on the dial stronger: measured 09/12 (edge glare 2 % > 1.5, dial dim)
 c, size = b3d.bounds([watch])
 d = 3.2 * size.length / 2
 orbit = b3d.empty('orbit', tuple(c))
