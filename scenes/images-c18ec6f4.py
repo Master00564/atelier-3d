@@ -73,15 +73,16 @@ sweep = b3d.light('AREA', (0, 0, 0), energy=9 * d * d, size=0.06 * d, size_y=1.6
 sweep.parent, sweep.location = orbit, (0, -d, 0.6 * d)
 b3d.key(orbit, 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 0, 2 * math.pi))], interp='LINEAR')   # once round per loop
 b3d.link_lights(strips + [sweep], [p for p in part.values()])   # the metal takes them, the crystal (not a part) does not
-view = Vector((0.7, -1, 0.18)).normalized()                     # from the watch towards the camera
+view = Vector((0, -1, 0.12)).normalized()                       # from the watch towards the camera: in front, a little above
 dial = -away
 mirror = -view.reflect(dial)                                    # where a light shows in the crystal when the watch faces front
-glint = b3d.light('AREA', tuple(c + mirror * 1.5 * size.length), energy=0.75 * (1.5 * size.length) ** 2,
-                  size=0.08 * 1.5 * size.length, size_y=0.5 * 1.5 * size.length, target=tuple(c))   # L ~ 6: soft, never white
+g = 1.5 * size.length
+glint = b3d.light('AREA', tuple(c + mirror * g), energy=0.035 * g * g, size=0.025 * g, size_y=0.35 * g,
+                  target=tuple(c))   # L = P / (pi A) ~ 1.3: a thin line that crosses the crystal as the watch turns (a wide one veils the dial, 09/12)
 b3d.link_lights([glint], [crystal])
 
-b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-24))), (N // 2 + 1, (math.radians(-2), 0, math.radians(24))),
-                                  (N + 1, (math.radians(4), 0, math.radians(-24)))])
+b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-26))), (N // 2 + 1, (math.radians(-2), 0, math.radians(26))),
+                                  (N + 1, (math.radians(4), 0, math.radians(-26)))])   # three-quarter left to right, eased
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=100, fill=0.72)
 far = tuple(a + (b - a) * 1.06 for a, b in zip(aim, loc))      # a slow push-in and back: alive, and the loop still closes
 b3d.camera(path=[(1, far), (N // 2 + 1, loc), (N + 1, far)], target=[(1, aim)], lens=100, focus=crystal, fstop=8.0)
