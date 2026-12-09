@@ -1050,6 +1050,7 @@ def camera(path, target, lens=24.0, shift_y=0.0, focus=None, fstop=4.0):
     """A camera that travels along `path` [(frame, (x,y,z)), ...] looking at `target` [(frame, (x,y,z)), ...], eased.
     focus: a distance in metres, or an object the focus follows while the camera moves (depth of field at `fstop`)."""
     cam = bpy.data.cameras.new('cam'); cam.lens, cam.shift_y = lens, shift_y
+    cam.clip_end = 10000.0   # default 1 km: far mountains and the sea to the horizon would vanish
     if focus:
         cam.dof.use_dof, cam.dof.aperture_fstop = True, fstop
         if isinstance(focus, bpy.types.Object):
