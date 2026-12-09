@@ -30,7 +30,7 @@ import bpy
 ASSETS = os.environ.get('B3D_ASSETS', os.path.join(os.getcwd(), 'assets'))
 _API = 'https://api.polyhaven.com'
 _SOURCES = []   # meshes scatter() instances: hidden while Freestyle lines render
-_VARIANTS = {}  # model name -> its prepared meshes, so a model scattered twice is merged once
+_PARTS = {}  # model name -> its prepared meshes (parts()), so a model used twice is merged once
 _REPORT = {'notes': {}, 'extensions': {}}
 
 
@@ -475,14 +475,15 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
     return root
 
 
-def _variants(source):
-    """The meshes scatter() copies: a mesh as is; a model's parts merged into one when they overlap (trunk + leaves),
-    one mesh per variant when they stand apart (Poly Haven packs: shrub_02 holds four shrubs side by side).
-    Each comes back with its origin at its own foot centre, parked out of shot."""
+def parts(source):
+    """The separate things inside a model, each one mesh ready to copy: parts that overlap are merged (trunk + leaves =
+    one tree), parts that stand apart stay apart (Poly Haven packs: rock_moss_set_02 = 7 rocks, searsia_lucida =
+    3 shrubs). Each comes back with its origin at its own foot centre, parked out of shot (z = -500): place copies with
+    instance(part, loc, turn, scale), or let scatter() pick among them. A mesh comes back as is. Hide the model itself."""
     if source.type == 'MESH':
         return [source]
-    if source.name in _VARIANTS:                       # a model scattered twice (trees and shrubs) is merged once
-        return _VARIANTS[source.name]
+    if source.name in _PARTS:                          # a model used twice (trees and shrubs) is merged once
+        return _PARTS[source.name]
     meshes = [o for o in source.children_recursive if o.type == 'MESH']
     boxes = [bounds([o]) for o in meshes]
     groups = []
@@ -514,7 +515,7 @@ def _variants(source):
         v.matrix_world = Matrix.Translation((0, 0, -500))    # instances ignore its place; out of every shot
         v.name = f'{source.name}_{k}'
         out.append(v)
-    _VARIANTS[source.name] = out
+    _PARTS[source.name] = out
     return out
 
 
@@ -527,7 +528,7 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     within=((x, y), radius): only that far from a point; avoid=[objects]: nothing closer than `margin` metres to them
     (the house, a terrace, paths, a dock). Returns the density socket (key it to grow)."""
     bpy.context.view_layer.update()              # fresh matrices whatever was moved before
-    variants = _variants(source)
+    variants = parts(source)
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
     g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
     g.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -601,37 +602,46 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     return amount.outputs[0]   # key its default_value from 0 to make the cover grow in
 
 
-def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100), feature=90.0):
-    """Hills: a grid lifted by fractal noise, flat along its front (-y), left and right edges and rising over `rise`
-    metres inside them, so it sits behind a subject on flat ground without a cut edge (turn the object for another side).
-    feature: width of the bumps in metres (90 hills, 600 for a mountain range kilometres away). Trees: scatter()."""
-    import bmesh
-    from mathutils import noise
-    me, bm = bpy.data.meshes.new(name), bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=segments[0], y_segments=segments[1], size=1.0)
-    half = max(v.co.x for v in bm.verts)
-    sx, sy = size
-    for v in bm.verts:
-        x, y = v.co.x / half * sx / 2, v.co.y / half * sy / 2
-        t = min(max(min(y + sy / 2, x + sx / 2, sx / 2 - x) / rise, 0.0), 1.0)
-        n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / feature, 1.0, 2.0, 5)
-        v.co = (x, y, height * t * t * (3 - 2 * t) * min(max(0.55 + 0.6 * n, 0.0), 1.4))
-    bm.to_mesh(me)
-    bm.free()
+def heightfield(name, fn, x=(-100.0, 100.0), y=(-100.0, 100.0), step=1.0, mat=None):
+    """Ground of any shape: a grid over x and y (metres) whose height at each point is fn(x, y). fn is plain Python
+    (noise from mathutils.noise, smoothstep, distance to a coast line, flat terraces...), so the same function also tells
+    where to stand a tree (z = fn(x, y)). step: 1-2 m near the camera, 5-20 m for far land. Two fields that meet share
+    their edge line exactly (same fn): no gap, no overlap. Returns the object."""
+    nx, ny = int(round((x[1] - x[0]) / step)) + 1, int(round((y[1] - y[0]) / step)) + 1
+    xs = [x[0] + (x[1] - x[0]) * i / (nx - 1) for i in range(nx)]
+    ys = [y[0] + (y[1] - y[0]) * j / (ny - 1) for j in range(ny)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([(a, b, fn(a, b)) for b in ys for a in xs], [],
+                   [(j * nx + i, j * nx + i + 1, (j + 1) * nx + i + 1, (j + 1) * nx + i) for j in range(ny - 1) for i in range(nx - 1)])
     for p in me.polygons:
         p.use_smooth = True
     ob = bpy.data.objects.new(name, me)
-    ob.location = center
     bpy.context.scene.collection.objects.link(ob)
     if mat:
         me.materials.append(mat)
     return ob
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12):
+def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100), feature=90.0):
+    """Hills or a mountain range (a ready heightfield): fractal noise, flat along its front (-y), left and right edges
+    and rising over `rise` metres inside them, so it sits behind a subject without a cut edge (turn the object for
+    another side). feature: width of the bumps in metres (90 hills, 600 for a range kilometres away)."""
+    from mathutils import noise
+    sx, sy = size
+    def fn(x, y):
+        t = min(max(min(y + sy / 2, x + sx / 2, sx / 2 - x) / rise, 0.0), 1.0)
+        n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / feature, 1.0, 2.0, 5)
+        return height * t * t * (3 - 2 * t) * min(max(0.55 + 0.6 * n, 0.0), 1.4)
+    ob = heightfield(name, fn, (-sx / 2, sx / 2), (-sy / 2, sy / 2), step=min(sx / segments[0], sy / segments[1]), mat=mat)
+    ob.location = center
+    return ob
+
+
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0):
     """An animated sea (Ocean modifier, generated grid centred on the object): spatial size in metres, waves = wave
-    scale; its time runs at constant speed over the frames. Give it a water material (preset('glass', rgba=...,
-    name='sea') with IOR 1.33). To reach the horizon, add a big flat disc a little lower with a dark glossy water."""
+    scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab that deep, so a water()
+    material absorbs light with depth (turquoise over sand near the shore, dark blue offshore). To reach the horizon,
+    add a big flat disc a little lower with a dark glossy water."""
     me = bpy.data.meshes.new('ocean')
     ob = bpy.data.objects.new('ocean', me)
     bpy.context.scene.collection.objects.link(ob)
@@ -640,10 +650,11 @@ def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12):
     m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
     m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
+    if depth:
+        sol = ob.modifiers.new('slab', 'SOLIDIFY')
+        sol.thickness, sol.offset, sol.use_even_offset = depth, -1.0, True
     if mat:
         me.materials.append(mat)
-    for p in me.polygons:
-        p.use_smooth = True
     return ob
 
 
@@ -661,6 +672,98 @@ def instance(root, location, turn=0.0, scale=1.0):
     r.location, r.scale = location, (scale, scale, scale)
     r.rotation_euler.z = math.radians(turn)
     return r
+
+
+_LEAVES = {}   # (name, colour) -> material, shared by every plant of that kind
+
+
+def _leaf_material(name, rgb, dark=1.0):
+    if (name, rgb, dark) in _LEAVES:
+        return _LEAVES[(name, rgb, dark)]
+    m, n, l, p = _material(name)
+    co, vor, nz = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeTexVoronoi'), n.new('ShaderNodeTexNoise')
+    vor.inputs['Scale'].default_value, nz.inputs['Scale'].default_value = 7.0, 1.2   # leaf clusters, light patches
+    l.new(co.outputs['Object'], vor.inputs['Vector']); l.new(co.outputs['Object'], nz.inputs['Vector'])
+    mix, hs, span = n.new('ShaderNodeMix'), n.new('ShaderNodeHueSaturation'), n.new('ShaderNodeMapRange')
+    mix.data_type = 'RGBA'
+    mix.inputs[6].default_value = (*(c * 0.55 * dark for c in rgb), 1)
+    mix.inputs[7].default_value = (*(c * 1.45 * dark for c in rgb), 1)
+    l.new(nz.outputs['Fac'], mix.inputs['Factor'])
+    span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = 0.75, 1.25    # each copy its own green
+    l.new(n.new('ShaderNodeObjectInfo').outputs['Random'], span.inputs['Value'])
+    l.new(mix.outputs[2], hs.inputs['Color']); l.new(span.outputs[0], hs.inputs['Value']); l.new(hs.outputs['Color'], p.inputs['Base Color'])
+    bump = n.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value = 0.7
+    l.new(vor.outputs['Distance'], bump.inputs['Height']); l.new(bump.outputs['Normal'], p.inputs['Normal'])
+    p.inputs['Roughness'].default_value = 0.65 if dark == 1.0 else 0.95
+    _LEAVES[(name, rgb, dark)] = m
+    return m
+
+
+def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None):
+    """A tree or shrub built from leaf clumps, nothing to download (5 to 40 k triangles): 'cypress' (the Mediterranean
+    column: a tall spindle with a sharp top, the verticals of a southern garden), 'bush' (a rounded shrub: box, laurel,
+    lavender, a hedge when copies stand in a row). width: default height / 5.5 for a cypress, height x 1.3 for a bush.
+    leaf: (r, g, b) of the foliage (default deep cypress green or shrub green). A dark core stops light leaking between
+    clumps; colour varies from core to tips and per copy. Returns one mesh, foot at the origin, parked out of shot
+    (z = -500): copies with instance() share it, so hundreds cost one."""
+    import bmesh
+    rnd = random.Random(seed)
+    cyp = kind == 'cypress'
+    w = width or (height / 5.5 if cyp else height * 1.3)
+    foot = 0.05 * height if cyp else 0.0
+    tall = height - foot
+    def radius(t):                                    # 0 = foot of the foliage, 1 = top
+        if cyp:
+            return w / 2 * math.sin(math.pi * min(t, 0.999) ** 0.65) ** 0.7 * (1 - 0.3 * t)   # widest a third up
+        return w / 2 * math.sin(math.pi * min(max(t, 0.03), 0.97)) ** 0.5
+    bm = bmesh.new()
+    ring, rows = 10, 16                               # the core: a solid of revolution at 80 % of the radius
+    bottom = bm.verts.new((0, 0, foot))
+    rings = [[bm.verts.new((0.8 * radius(j / rows) * math.cos(2 * math.pi * i / ring), 0.8 * radius(j / rows) * math.sin(2 * math.pi * i / ring),
+                            foot + tall * j / rows)) for i in range(ring)] for j in range(1, rows)]
+    top = bm.verts.new((0, 0, foot + tall))
+    core = [bm.faces.new((bottom, rings[0][(i + 1) % ring], rings[0][i])) for i in range(ring)]
+    core += [bm.faces.new((a[i], a[(i + 1) % ring], b[(i + 1) % ring], b[i])) for a, b in zip(rings, rings[1:]) for i in range(ring)]
+    core += [bm.faces.new((rings[-1][i], rings[-1][(i + 1) % ring], top)) for i in range(ring)]
+    cr = max(w * (0.17 if cyp else 0.2), 0.06)        # clump radius
+    side = sum(2 * math.pi * radius((i + 0.5) / 50) * tall / 50 for i in range(50))
+    want, made = int(2.2 * side / (math.pi * cr * cr)), 0
+    while made < want:
+        t = rnd.random()
+        r = radius(t)
+        if rnd.random() > r / (w / 2) + 0.05:         # fewer clumps where the outline is thin (top, foot)
+            continue
+        a, d = rnd.uniform(0, 2 * math.pi), r * rnd.uniform(0.72, 1.0)
+        s = cr * rnd.uniform(0.65, 1.2) * (0.6 + 0.4 * r / (w / 2))
+        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=s, matrix=Matrix.Translation(
+            (d * math.cos(a), d * math.sin(a), foot + t * tall)) @ Matrix.Diagonal((1, 1, 0.85, 1)))
+        for v in res['verts']:
+            v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.22 * s
+        made += 1
+    trunk = []
+    if cyp:
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.05 * w, radius2=0.03 * w, depth=foot + 0.2 * tall,
+                                    matrix=Matrix.Translation((0, 0, (foot + 0.2 * tall) / 2)))
+        trunk = list({f for v in res['verts'] for f in v.link_faces})
+    for f in bm.faces:
+        f.smooth = True
+    for f in core:
+        f.material_index = 1
+    for f in trunk:
+        f.material_index = 2
+    me = bpy.data.meshes.new(kind)
+    bm.to_mesh(me)
+    bm.free()
+    rgb = tuple(leaf or ((0.022, 0.05, 0.02) if cyp else (0.04, 0.075, 0.028)))
+    for m in (_leaf_material(f'{kind}_leaves', rgb), _leaf_material(f'{kind}_core', rgb, dark=0.3),
+              color('bark', (0.07, 0.05, 0.035, 1), rough=0.9)):
+        me.materials.append(m)
+    ob = bpy.data.objects.new(kind, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = (0, 0, -500)
+    _REPORT['notes'][f'plant_{kind}_{seed}'] = {'triangles': sum(len(p.vertices) - 2 for p in me.polygons), 'size_m': [round(w, 1), round(height, 1)]}
+    return ob
 
 
 def bounds(objs):
@@ -796,6 +899,49 @@ def wear(materials, breakup=0.25, grime=0.0, grime_color=(0.05, 0.04, 0.03), dis
             else:
                 dirt.inputs[6].default_value = bc.default_value
             l.new(k.outputs[0], dirt.inputs['Factor']); l.new(dirt.outputs[2], bc)
+
+
+def tint(objs, hue=0.0, saturation=1.0, value=1.0, vary=0.0, skip=()):
+    """Recolours models and all their copies in place: hue shift (-0.5..0.5), saturation and value factors on every base
+    colour, and `vary` (0.1-0.3): each copy a little lighter or darker (Object Info), so no two rocks or trees match.
+    Pale limestone boulders from brown or mossy rocks, silver-green olive leaves from bright green ones. skip: words
+    in the material names to leave alone ('branches'). Returns the materials changed."""
+    mats = []
+    for o in objs:
+        for x in [o, *o.children_recursive]:
+            for sl in x.material_slots if x.type == 'MESH' else ():
+                if sl.material and sl.material not in mats and not any(w in sl.material.name for w in skip):
+                    mats.append(sl.material)
+    for m in mats:
+        n, l = m.node_tree.nodes, m.node_tree.links
+        p = next((x for x in n if x.type == 'BSDF_PRINCIPLED'), None)
+        if not p:
+            continue
+        bc, hs = p.inputs['Base Color'], n.new('ShaderNodeHueSaturation')
+        hs.inputs['Hue'].default_value, hs.inputs['Saturation'].default_value, hs.inputs['Value'].default_value = 0.5 + hue, saturation, value
+        if bc.links:
+            l.new(bc.links[0].from_socket, hs.inputs['Color'])
+        else:
+            hs.inputs['Color'].default_value = bc.default_value
+        if vary:
+            span = n.new('ShaderNodeMapRange')
+            span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = value * (1 - vary), value * (1 + vary)
+            l.new(n.new('ShaderNodeObjectInfo').outputs['Random'], span.inputs['Value']); l.new(span.outputs[0], hs.inputs['Value'])
+        l.new(hs.outputs['Color'], bc)
+    return mats
+
+
+def water(color=(0.35, 0.85, 0.85), density=0.15, name='water', rough=0.02):
+    """Clear water for a closed volume (a pool box, ocean(depth=)): a glass surface (IOR 1.33) and absorption inside, as
+    real water: shallow over a light floor reads turquoise, deep turns dark blue, with no colour painted on. color: the
+    colour that passes; density: absorption per metre (0.05 a clear lake, 0.15-0.3 a lagoon or a pool)."""
+    m, n, l, p = _material(name)
+    p.inputs['Base Color'].default_value, p.inputs['Roughness'].default_value = (1, 1, 1, 1), rough
+    p.inputs['Transmission Weight'].default_value, p.inputs['IOR'].default_value = 1.0, 1.33
+    vol = n.new('ShaderNodeVolumeAbsorption')
+    vol.inputs['Color'].default_value, vol.inputs['Density'].default_value = (*color[:3], 1), density
+    l.new(vol.outputs[0], next(x for x in n if x.type == 'OUTPUT_MATERIAL').inputs['Volume'])
+    return m
 
 
 def reveal(materials, front, axis=(1, 0, 0), soft=0.5, clay=(0.85, 0.84, 0.82, 1)):
@@ -958,34 +1104,226 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=No
     return bg.inputs['Strength'], tint.inputs[7]
 
 
-def marks(circles=(), lines=(), z=0.02, color=(0.78, 0.88, 1.0), width=0.04, glow=3.0, fade=None):
-    """Plan symbols drawn on the ground in glowing lines: circles [((x, y), radius)] for trees and pools, polylines
-    [[(x, y), ...]] for paths and property lines, like an architect's site plan. fade=(start, end): the lines fade out
-    over those frames and are gone after (no dark lines left on the ground). Returns the object."""
-    cu = bpy.data.curves.new('marks', 'CURVE')
-    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', width / 2, 1
-    for (cx, cy), r in circles:
-        sp = cu.splines.new('POLY'); sp.points.add(31); sp.use_cyclic_u = True
-        for i, pt in enumerate(sp.points):
-            a = 2 * math.pi * i / 32
-            pt.co = (cx + r * math.cos(a), cy + r * math.sin(a), z, 1)
-    for pts in lines:
-        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
-        for pt, (x, y) in zip(sp.points, pts):
-            pt.co = (x, y, z, 1)
-    ob = bpy.data.objects.new('marks', cu)
-    bpy.context.scene.collection.objects.link(ob)
-    m = bpy.data.materials.new('marks')
-    e = m.node_tree.nodes.new('ShaderNodeEmission')
-    e.inputs['Color'].default_value, e.inputs['Strength'].default_value = (*color[:3], 1), glow
-    out = next(x for x in m.node_tree.nodes if x.type == 'OUTPUT_MATERIAL')
-    m.node_tree.links.new(e.outputs[0], out.inputs['Surface'])
-    cu.materials.append(m)
+def sun(toward=(0.0, 1.0), elevation=3.0, size=0.6, strength=40.0, color=(1.0, 0.6, 0.3), lamp=3.0, distance=9000.0):
+    """A setting sun the camera sees: a glowing disc `size` degrees wide (the real sun: 0.53) on the horizon toward
+    (x, y), `elevation` degrees up, that blooms with s.glow() and draws its glitter path on water, plus a SUN lamp from
+    the same direction (lamp = its strength) for warm rim light and long shadows. Keep it over open sea or low land:
+    mountains in front hide it. Returns (disc, lamp): key the disc's hide_render and lamp.data.energy."""
+    d = Vector((toward[0], toward[1], 0.0)).normalized()
+    e = math.radians(elevation)
+    v = Vector((d.x * math.cos(e), d.y * math.cos(e), math.sin(e)))
+    m = bpy.data.materials.new('sun')
+    em = m.node_tree.nodes.new('ShaderNodeEmission')
+    em.inputs['Color'].default_value, em.inputs['Strength'].default_value = (*color[:3], 1), strength
+    m.node_tree.links.new(em.outputs[0], next(x for x in m.node_tree.nodes if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
+    r = distance * math.tan(math.radians(size / 2))
+    ob = disc('sun', tuple(v * distance), r, r * 0.01, m, segments=64)
+    ob.rotation_euler = (-v).to_track_quat('Z', 'Y').to_euler()     # its flat face towards the scene
     ob.visible_shadow = False
-    if fade:
-        key(e.inputs['Strength'], 'default_value', [(1, glow), (fade[0], glow), (fade[1], 0.0)])
-        key(ob, 'hide_render', [(1, False), (fade[1], False), (fade[1] + 1, True)], interp='CONSTANT')
-    return ob
+    lp = light('SUN', energy=lamp, color=color)
+    lp.rotation_euler = (-v).to_track_quat('-Z', 'Y').to_euler()     # a sun lamp shines along its -Z
+    lp.data.angle = math.radians(size)
+    return ob, lp
+
+
+_PLAN_INK = r'''
+import json, sys
+from PIL import Image, ImageChops, ImageDraw, ImageFont
+spec = json.load(open(sys.argv[1], encoding='utf-8'))
+W, H = spec['size']
+S = 2                                                   # drawn at twice the size, then reduced: smooth lines
+layers = {k: Image.new('L', (W * S, H * S), 0) for k in 'LFT'}   # lines, ink fills, paper tone
+draw = {k: ImageDraw.Draw(v) for k, v in layers.items()}
+fonts = {}
+for op in spec['ops']:
+    kind, d = op[0], draw[op[1]]
+    if kind == 'line':
+        d.line([(x * S, y * S) for x, y in op[2]], fill=op[4], width=max(1, round(op[3] * S)), joint='curve')
+    elif kind == 'poly':
+        d.polygon([(x * S, y * S) for x, y in op[2]], fill=op[3])
+    else:
+        size = round(op[4] * S)
+        if size not in fonts:
+            fonts[size] = ImageFont.truetype(spec['font'], size) if spec.get('font') else ImageFont.load_default(size)
+        d.text((op[2][0] * S, op[2][1] * S), op[3], fill=op[5], font=fonts[size], anchor='mm')
+small = {k: v.resize((W, H), Image.LANCZOS) for k, v in layers.items()}
+ink = ImageChops.lighter(small['L'], small['F'])
+Image.merge('RGB', (ink, small['T'], Image.new('L', (W, H), 0))).save(spec['out'])
+'''
+
+
+class Plan:
+    """An architect's site plan in white ink on night blue, drawn in the scene's own metres, laid on the ground as a
+    glowing sheet that the white model rises from and that fades into the real place (GoMore's opening film).
+    Draw: line (dashes too), shape (outline, ink fill, paper tone), circle, canopy (a tree from above), stone (a boulder),
+    hatch, waves (water), grid, label; then sheet() inks it with Pillow (on the render machines) and lays it down.
+    Paper tone: 0 = night blue (sea, outside the site), about 0.35 = land, 1 = the light blue of a pool.
+    x, y: the drawn area in metres; px: pixels a metre (36 = sharp from a drone view at 1920 px)."""
+
+    def __init__(self, x=(-50.0, 50.0), y=(-50.0, 50.0), px=36, seed=0):
+        self.x, self.y, self.k, self.ops = x, y, px, []
+        self.rnd = random.Random(seed)
+
+    def _px(self, pts):
+        return [[round((a - self.x[0]) * self.k, 2), round((self.y[1] - b) * self.k, 2)] for a, b in pts]
+
+    def line(self, pts, width=0.06, alpha=1.0, dash=None, closed=False):
+        """A polyline [(x, y), ...]; width in metres; dash=(on, off) in metres (property lines, things overhead)."""
+        pts = list(pts) + ([pts[0]] if closed else [])
+        runs = [pts]
+        if dash:
+            runs, cur, on, left = [], [pts[0]], True, dash[0]
+            for a, b in zip(pts, pts[1:]):
+                seg, pos = math.dist(a, b), 0.0
+                while seg - pos > left:
+                    pos += left
+                    p = (a[0] + (b[0] - a[0]) * pos / seg, a[1] + (b[1] - a[1]) * pos / seg)
+                    if on:
+                        runs.append(cur + [p])
+                    cur, on = [p], not on
+                    left = dash[0] if on else dash[1]
+                left -= seg - pos
+                if on:
+                    cur.append(b)
+            if on and len(cur) > 1:
+                runs.append(cur)
+        for r in runs:
+            self.ops.append(['line', 'L', self._px(r), width * self.k, round(255 * alpha)])
+
+    def shape(self, pts, line=0.05, alpha=1.0, fill=0.0, tone=None):
+        """A closed outline; fill: ink inside (0-1, 0.1-0.2 for a soft wash); tone: the paper colour inside (0-1)."""
+        if tone is not None:
+            self.ops.append(['poly', 'T', self._px(pts), round(255 * tone)])
+        if fill:
+            self.ops.append(['poly', 'F', self._px(pts), round(255 * fill)])
+        if line:
+            self.line(pts, line, alpha, closed=True)
+
+    def circle(self, c, r, line=0.04, alpha=1.0, fill=0.0, tone=None):
+        self.shape([(c[0] + r * math.cos(2 * math.pi * i / 48), c[1] + r * math.sin(2 * math.pi * i / 48)) for i in range(48)],
+                   line, alpha, fill, tone)
+
+    def canopy(self, c, r, alpha=0.9, fill=0.13):
+        """A tree crown seen from above, as landscape architects draw it: a scalloped outline and leaf curls inside."""
+        rnd, n = self.rnd, max(7, int(r * 3.2))
+        phase, bumps = rnd.uniform(0, 2 * math.pi), [rnd.uniform(0.84, 1.0) for _ in range(n)]
+        pts = [(c[0] + r * b * (0.86 + 0.14 * math.sin(math.pi * (i % 10) / 10) ** 0.6) * math.cos(a),
+                c[1] + r * b * (0.86 + 0.14 * math.sin(math.pi * (i % 10) / 10) ** 0.6) * math.sin(a))
+               for i in range(n * 10) for a, b in [(phase + 2 * math.pi * i / (n * 10), bumps[i // 10])]]
+        self.shape(pts, line=0.03 + r * 0.025, alpha=alpha, fill=fill)
+        for _ in range(int(3 + r * 2)):
+            a, d, cr, a0 = rnd.uniform(0, 2 * math.pi), rnd.uniform(0, 0.68 * r), r * rnd.uniform(0.12, 0.24), rnd.uniform(0, 2 * math.pi)
+            self.line([(c[0] + d * math.cos(a) + cr * math.cos(a0 + 0.4 * j), c[1] + d * math.sin(a) + cr * math.sin(a0 + 0.4 * j))
+                       for j in range(9)], 0.02 + r * 0.015, alpha * 0.65)
+
+    def stone(self, c, r, alpha=0.85, fill=0.18):
+        """A boulder or a stepping stone: an irregular oval, washed inside."""
+        rnd = self.rnd
+        turn, sq = rnd.uniform(0, math.pi), rnd.uniform(0.55, 0.95)
+        pts = []
+        for i in range(14):
+            a, k = 2 * math.pi * i / 14, rnd.uniform(0.85, 1.08)
+            x, y = r * k * math.cos(a), r * k * sq * math.sin(a)
+            pts.append((c[0] + x * math.cos(turn) - y * math.sin(turn), c[1] + x * math.sin(turn) + y * math.cos(turn)))
+        self.shape(pts, line=0.025 + r * 0.03, alpha=alpha, fill=fill)
+
+    def hatch(self, pts, step=0.4, angle=45.0, width=0.02, alpha=0.5):
+        """Parallel lines clipped to a polygon: cut walls, paving joints (two calls at 0 and 90 degrees), roofs."""
+        a = math.radians(angle)
+        u, v = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+        proj = [p[0] * v[0] + p[1] * v[1] for p in pts]
+        k = math.floor(min(proj) / step) + 1
+        while k * step < max(proj):
+            off, hits = k * step, []
+            for (p, q), (s, t) in zip(zip(pts, pts[1:] + pts[:1]), zip(proj, proj[1:] + proj[:1])):
+                if (s - off) * (t - off) < 0:
+                    f = (off - s) / (t - s)
+                    hits.append((p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f))
+            hits.sort(key=lambda h: h[0] * u[0] + h[1] * u[1])
+            for h0, h1 in zip(hits[::2], hits[1::2]):
+                self.line([h0, h1], width, alpha)
+            k += 1
+
+    def waves(self, inside, n=400, length=(1.5, 4.0), alpha=0.3, width=0.03):
+        """Water drawn as short ripples where inside(x, y) is true (the sea below a coast line)."""
+        rnd, drawn, tries = self.rnd, 0, 0
+        while drawn < n and tries < n * 20:
+            tries += 1
+            x, y = rnd.uniform(*self.x), rnd.uniform(*self.y)
+            ln = rnd.uniform(*length)
+            if inside(x, y) and inside(x + ln, y):
+                self.line([(x + ln * j / 8, y + 0.12 * ln * math.sin(math.pi * j / 4)) for j in range(9)], width, alpha * rnd.uniform(0.5, 1))
+                drawn += 1
+
+    def grid(self, step=5.0, alpha=0.08, width=0.03):
+        for gx in range(math.ceil(self.x[0] / step), math.floor(self.x[1] / step) + 1):
+            self.line([(gx * step, self.y[0]), (gx * step, self.y[1])], width, alpha)
+        for gy in range(math.ceil(self.y[0] / step), math.floor(self.y[1] / step) + 1):
+            self.line([(self.x[0], gy * step), (self.x[1], gy * step)], width, alpha)
+
+    def label(self, c, text, size=1.0, ring=True, alpha=0.9):
+        """A number or a short word centred on c (size = letter height in metres), in a small circle by default."""
+        if ring:
+            self.circle(c, size * 0.95, line=0.03 + size * 0.03, alpha=alpha)
+        self.ops.append(['text', 'L', self._px([c])[0], text, size * self.k, round(255 * alpha)])
+
+    def image(self, path, font=None):
+        """Inks the drawing into an RGB image (R ink, G paper tone): Pillow, in this Python when it has it, else python3."""
+        import importlib.util
+        import subprocess
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        spec = {'size': [round((self.x[1] - self.x[0]) * self.k), round((self.y[1] - self.y[0]) * self.k)],
+                'ops': self.ops, 'font': font, 'out': path}
+        json.dump(spec, open(path + '.json', 'w', encoding='utf-8'))
+        exe = sys.executable if importlib.util.find_spec('PIL') else 'python3'   # Blender's Python has no Pillow
+        subprocess.run([exe, '-c', _PLAN_INK, path + '.json'], check=True)
+        return path
+
+    def sheet(self, z=0.0, ink=(0.85, 0.93, 1.0), paper=(0.008, 0.03, 0.08), light=(0.09, 0.24, 0.42), glow=1.0,
+              reach=800.0, fade=None, font=None):
+        """Inks the plan and lays it on the ground at height z, in the middle of a plain paper sheet `reach` metres wide
+        (the camera never sees an edge). It glows (emission `glow`), so it also lights the white model in blue.
+        fade=(start, end): the sheet turns transparent over those frames and is gone after. Returns (object, fade socket)."""
+        import hashlib
+        path = self.image(os.path.join(ASSETS, '_plans', f'plan-{hashlib.sha1(json.dumps(self.ops).encode()).hexdigest()[:10]}.png'), font)
+        cx, cy, h = (self.x[0] + self.x[1]) / 2, (self.y[0] + self.y[1]) / 2, reach / 2
+        me = bpy.data.meshes.new('plan')
+        corners = [(cx - h, cy - h), (cx + h, cy - h), (cx + h, cy + h), (cx - h, cy + h)]
+        me.from_pydata([(a, b, z) for a, b in corners], [], [(0, 1, 2, 3)])
+        uv = me.uv_layers.new(name='plan')
+        for loop in me.loops:
+            a, b = corners[loop.vertex_index]
+            uv.data[loop.index].uv = ((a - self.x[0]) / (self.x[1] - self.x[0]), (b - self.y[0]) / (self.y[1] - self.y[0]))
+        m = bpy.data.materials.new('plan')
+        n, l = m.node_tree.nodes, m.node_tree.links
+        for x in [x for x in n if x.type == 'BSDF_PRINCIPLED']:
+            n.remove(x)
+        tex, sep = n.new('ShaderNodeTexImage'), n.new('ShaderNodeSeparateColor')
+        tex.image, tex.extension = bpy.data.images.load(path), 'CLIP'   # outside the drawing: plain paper
+        tex.image.colorspace_settings.interop_id = 'data'
+        l.new(n.new('ShaderNodeUVMap').outputs['UV'], tex.inputs['Vector']); l.new(tex.outputs['Color'], sep.inputs['Color'])
+        tone, inked = n.new('ShaderNodeMix'), n.new('ShaderNodeMix')
+        for mx, fac, a, b in ((tone, sep.outputs['Green'], paper, light), (inked, sep.outputs['Red'], None, ink)):
+            mx.data_type = 'RGBA'
+            l.new(fac, mx.inputs['Factor'])
+            if a:
+                mx.inputs[6].default_value = (*a, 1)
+            mx.inputs[7].default_value = (*b, 1)
+        l.new(tone.outputs[2], inked.inputs[6])
+        em, see, val = n.new('ShaderNodeEmission'), n.new('ShaderNodeMixShader'), n.new('ShaderNodeValue')
+        em.inputs['Strength'].default_value, val.outputs[0].default_value = glow, 1.0
+        l.new(inked.outputs[2], em.inputs['Color'])
+        l.new(val.outputs[0], see.inputs['Fac']); l.new(n.new('ShaderNodeBsdfTransparent').outputs[0], see.inputs[1])
+        l.new(em.outputs[0], see.inputs[2]); l.new(see.outputs[0], next(x for x in n if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
+        me.materials.append(m)
+        ob = bpy.data.objects.new('plan', me)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.visible_shadow = False
+        if fade:
+            key(val.outputs[0], 'default_value', [(1, 1.0), (fade[0], 1.0), (fade[1], 0.0)])
+            key(ob, 'hide_render', [(1, False), (fade[1], False), (fade[1] + 1, True)], interp='CONSTANT')
+        _REPORT['notes']['plan'] = {'image': os.path.basename(path), 'strokes': len(self.ops)}
+        return ob, val.outputs[0]
 
 
 def void(color=(0, 0, 0), amount=1.0):
