@@ -1,9 +1,9 @@
 {
  "scene": "scenes/images-c18ec6f4.py",
- "nb_images": 144,
- "images": "1,37,73",
+ "nb_images": 240,
+ "images": "1,19,40,121,139",
  "sortie": "images",
- "largeur": 1280,
+ "largeur": 1920,
  "format": 1.7777777777777777,
  "qualite": "haute",
  "echantillons": 24,
@@ -12,5 +12,11 @@
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796823326.136"
+ "envoye": "1796836676.828",
+ "jeux": [
+  [
+   1920,
+   90
+  ]
+ ]
 }
