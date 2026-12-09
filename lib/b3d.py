@@ -1196,7 +1196,7 @@ def sun(toward=(0.0, 1.0), elevation=3.0, size=0.6, strength=40.0, color=(1.0, 0
     ob.visible_shadow = False
     lp = light('SUN', energy=lamp, color=color)
     lp.rotation_euler = (-v).to_track_quat('-Z', 'Y').to_euler()     # a sun lamp shines along its -Z
-    lp.data.angle = math.radians(size)
+    lp.data.angle, lp.visible_glossy = math.radians(size), False     # the disc makes the reflection: both drew a white bar on the sea
     return ob, lp
 
 

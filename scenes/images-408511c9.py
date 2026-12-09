@@ -62,7 +62,7 @@ def land(x, y):
     """Ground height anywhere: sea bed below the coast, a rising hillside above it, kept under the terraces."""
     t = y - shore_y(x)
     if t < 0:
-        return max(-0.5 + 0.2 * t, -14.0)
+        return max(-0.4 + 0.45 * t, -14.0)                  # a steep shore: turquoise starts at the rocks
     k = next(i for i in range(1, len(PROFILE)) if PROFILE[i][0] >= t or i == len(PROFILE) - 1)
     (t0, h0), (t1, h1) = PROFILE[k - 1], PROFILE[k]
     h = h0 + (h1 - h0) * min((t - t0) / (t1 - t0), 1.0)
@@ -240,14 +240,14 @@ sheet, _ = plan.sheet(z=0.02, fade=(80, 96), font=b3d.download(
 
 # ================================================================ 3. materials (Poly Haven, CC0) and presets
 facade = b3d.pbr('beige_wall_002', scale=0.5, rough=(0.5, 0.8), tint=(0.6, 1.2))[0]   # cream stone, not brown at dusk
-paving = b3d.pbr('patio_tiles', scale=0.45, tint=(0.5, 1.05), rough=(0.4, 0.7))[0]        # warm slabs turned travertine (1.3: burnt white)
+paving = b3d.pbr('patio_tiles', scale=0.45, tint=(0.55, 0.75), rough=(0.4, 0.7))[0]        # warm slabs turned travertine (1.3: burnt white)
 wall_stone = b3d.pbr('sandstone_blocks_05', scale=0.45, rough=(0.6, 0.9))[0]
 soil = b3d.pbr('dry_ground_rocks', scale=0.35, rough=(0.8, 1.0), tint=(0.85, 0.55))[0]
 gravel = b3d.pbr('gravel_floor_02', scale=0.6, rough=(0.8, 1.0))[0]
 hillside = b3d.pbr('aerial_rocks_04', scale=0.03, rough=(0.8, 1.0), tint=(0.75, 0.9))[0]   # photographed from above: right for hills
 sand = b3d.pbr('coast_sand_01', scale=0.25, tint=(0.7, 1.25))[0]                           # a light bed: the water reads turquoise
 far_rock = b3d.pbr('aerial_rocks_02', scale=0.004, tint=(0.6, 0.45))[0]                 # far ranges read dark, then haze
-teak = b3d.pbr('teak_veneer', scale=0.8, rough=(0.55, 0.75), tint=(0.45, 0.85))[0]           # weathered, not orange
+teak = b3d.pbr('teak_veneer', scale=0.8, rough=(0.55, 0.75), tint=(0.5, 0.45))[0]            # weathered, not orange
 oak = b3d.pbr('oak_veneer_01', per_object=True, rough=(0.25, 0.5))[0]
 plaster = b3d.color('plaster', (0.78, 0.7, 0.6, 1), rough=0.8)                             # warm room walls catch the lamps
 frames = b3d.preset('black_metal', rgba=(0.03, 0.028, 0.025, 1), name='frames')
@@ -259,7 +259,7 @@ p_sheer = next(x for x in sheer.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
 p_sheer.inputs['Transmission Weight'].default_value, p_sheer.inputs['Thin Wall'].default_value = 0.55, True   # light through curtains
 counter = b3d.preset('ceramic', rgba=(0.88, 0.86, 0.82, 1), name='counter')
 liner = b3d.preset('ceramic', rgba=(0.72, 0.9, 0.93, 1), name='pool_tiles')
-pool_water = b3d.water((0.55, 0.92, 0.95), density=0.2, name='pool_water')
+pool_water = b3d.water((0.35, 0.88, 0.90), density=0.35, name='pool_water')
 sea = b3d.preset('glass', name='sea')                                                      # a clear surface: the bed gives the colour
 next(x for x in sea.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['IOR'].default_value = 1.33
 deep = b3d.preset('gloss_plastic', rgba=(0.004, 0.018, 0.03, 1), name='sea_far')
@@ -272,7 +272,7 @@ b3d.wear([soil, hillside, sand], breakup=0.15, patches=0.15)
 b3d.wear([teak, oak], breakup=0.2)
 
 # ================================================================ 4. ground, sea, mountains, sky (the real place: from frame 80)
-bed = b3d.seabed(sand, deep=(0.02, 0.32, 0.36), depth=5.0)                               # light sand, turquoise, deep teal
+bed = b3d.seabed(sand, deep=(0.008, 0.20, 0.24), depth=2.2)                              # sand at the edge, teal 2 m down
 near = b3d.heightfield('land', land, (-140, 160), (-90, 110), step=1.5, mat=hillside)
 far = b3d.heightfield('hills', land, (-400, 600), (110, 900), step=8.0, mat=hillside)    # same function: the seam matches
 for g in (near, far):
@@ -280,7 +280,7 @@ for g in (near, far):
     for p in g.data.polygons:
         p.material_index = 1 if p.center.z < 0.5 else 0                                    # beach and sea bed
 sea_obj = b3d.ocean(size=500, z=0.0, frames=N, waves=0.6, mat=sea)
-b3d.ripples([sea, deep], N)                                                                # glints of the lamps and of the sun
+b3d.ripples([sea, deep], N, waves=((4.0, 0.35), (0.7, 0.07)))                                                                # glints of the lamps and of the sun
 sea_obj.location = (-50, -40, 0)                                                           # covers x -300..200, y -290..210
 ring = bpy.data.meshes.new('sea_far')
 ring.from_pydata([(-300, -290, -0.05), (200, -290, -0.05), (200, 210, -0.05), (-300, 210, -0.05),
@@ -297,7 +297,7 @@ sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=2.2, sun_toward=SUN, see
 sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.5, strength=1.0, color=(1.0, 0.42, 0.12), lamp=0.0)    # 2.5-60: a white blob
 key_light = b3d.light('SUN', energy=0.0, kelvin=2900)            # film light: the real sun is behind the house, its face needs one
 key_light.rotation_euler = Vector((1.0, 0.5, -0.17)).to_track_quat('-Z', 'Y').to_euler()     # low, from the left, raking
-b3d.key(key_light.data, 'energy', [(1, 0.0), (80, 0.0), (100, 1.6)])
+b3d.key(key_light.data, 'energy', [(1, 0.0), (80, 0.0), (100, 1.0)])
 opening = b3d.void((0.008, 0.03, 0.08))
 b3d.key(opening, 'default_value', [(1, 1.0), (80, 1.0), (100, 0.0)])
 b3d.key(sky, 'default_value', [(1, 0.6), (76, 0.6), (100, 2.2)])                           # model stage: a dim, cool light
@@ -442,13 +442,13 @@ for xc, use, mood in zip(ROOMS, ('lounge', 'dining', 'lounge', 'kitchen', 'bed')
     else:
         furniture += [slab('bed', xc - 1.0, xc + 1.0, 41.8, 44.0, 7.43, 7.95, cushion), slab('headboard', xc - 1.2, xc + 1.2, 44.0, 44.15, 7.43, 8.6, fabric)]
         furniture += [slab('pillow', xc + dx - 0.4, xc + dx + 0.4, 43.4, 43.9, 7.95, 8.1, cushion) for dx in (-0.5, 0.5)]
-    rooms.append((b3d.light('AREA', (xc, 41.0, 11.05), energy=0, size=3.6, size_y=7.5, kelvin=3300), 320 * mood))
+    rooms.append((b3d.light('AREA', (xc, 41.0, 11.05), energy=0, size=3.6, size_y=7.5, kelvin=3300), 620 * mood))
     furniture += [b3d.disc('downlight', (xc + dx, 41.0 + dy, 11.19), 0.07, 0.01, downlight, segments=16) for dx in (-1.6, 1.6) for dy in (-2.5, 2.5)]
 place('sofa_03', 31.0, 34.6, 6.53, 180); place('potted_plant_02', 36.8, 34.8, 6.53)
 furniture += [slab('bed', 34.4, 36.6, 30.8, 33.0, 6.53, 7.05, cushion)]
 place('potted_plant_02', -24.6, 33.0, 7.4); place('potted_plant_02', 18.6, 33.0, 7.4)
 for xc, mood in ((26.3, 0.6), (31.0, 0.15), (35.7, 0.45)):
-    rooms.append((b3d.light('AREA', (xc, 31.0, 10.0), energy=0, size=3.6, size_y=8.0, kelvin=3300), 260 * mood))
+    rooms.append((b3d.light('AREA', (xc, 31.0, 10.0), energy=0, size=3.6, size_y=8.0, kelvin=3300), 520 * mood))
 furniture += lounge[2:] + loungers + dining
 for k, o in enumerate(furniture):
     parts.append((o, 46 + 14 * k / len(furniture)))
@@ -472,10 +472,10 @@ b3d.tint([olive], hue=0.03, saturation=0.55, value=1.7, vary=0.15, skip=('branch
 shrub = b3d.parts(roots['searsia_lucida'])                        # three dense shrubs
 b3d.tint(shrub, saturation=0.8, value=1.4, vary=0.25)
 stones = [p for k in ('rock_moss_set_02', 'namaqualand_boulder_05', 'namaqualand_boulder_03') for p in b3d.parts(roots[k])]
-b3d.tint(stones, saturation=0.25, value=1.7, vary=0.2)           # pale limestone, as on that coast
+b3d.tint(stones, saturation=0.3, value=1.0, vary=0.3)           # pale limestone, as on that coast
 cypress = [b3d.plant('cypress', h, seed=k) for k, h in enumerate((9.0, 12.0, 15.0))]
 lav = b3d.plant('spike', 0.6, seed=5, bloom=(0.17, 0.14, 0.25))                              # lavender
-box_bush = b3d.plant('bush', 0.9, width=1.1, seed=6)                                       # box hedges
+box_bush = b3d.plant('bush', 0.9, width=1.1, seed=6, leaf=(0.10, 0.16, 0.055))                                     # box hedges
 s.note('olive_size_m', [round(v, 1) for v in b3d.bounds([olive])[1]])
 s.note('stones', len(stones))
 sweep_at = lambda x: 84 + 18 * min(max((x + 90) / 250, 0.0), 1.0)                          # things grow as the sweep passes
@@ -489,7 +489,7 @@ for k, (x, y, sc) in enumerate(olives):
 for x, y, sc in cypresses:
     growing.append((b3d.instance(rnd.choice(cypress), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=sc), sweep_at(x) + rnd.uniform(0, 4), 'grow'))
 for x, y in shrubs:
-    growing.append((b3d.instance(rnd.choice(shrub), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.6, 1.1)),
+    growing.append((b3d.instance(rnd.choice(shrub), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.8, 1.4)),
                     sweep_at(x) + 4, 'grow'))
 for x, y in lavender:
     growing.append((b3d.instance(lav, (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.85, 1.15)), sweep_at(x) + 6, 'grow'))
@@ -527,9 +527,9 @@ for x, y, z in [(x, y, 2.25) for x in range(-26, 34, 6) for y in (5.65, 7.35)] +
     lamps.append((b3d.light('POINT', (x, y, z + 0.5), energy=0, size=0.04, kelvin=2700), 9))
 for x in (-6, 0, 6, 11):                                           # pool lights and the water's own glow
     for y in (18.75, 25.25):
-        lamps.append((b3d.light('POINT', (x, y, 5.9), energy=0, size=0.08, color=(0.75, 0.95, 1.0)), 60))
+        lamps.append((b3d.light('POINT', (x, y, 5.9), energy=0, size=0.08, color=(0.75, 0.95, 1.0)), 150))
 pool_glow = b3d.light('AREA', (2, 22, 5.1), (180, 0, 0), energy=0, size=21, size_y=6.5, color=(0.5, 0.9, 1.0))
-b3d.key(pool_glow.data, 'energy', [(1, 0), (18, 0), (28, 260), (76, 260), (92, 20), (118, 180)])   # the model's pool reads blue, as on the plan
+b3d.key(pool_glow.data, 'energy', [(1, 0), (18, 0), (28, 260), (76, 260), (92, 20), (118, 700)])   # the model's pool reads blue, as on the plan
 lamps.append((b3d.light('POINT', (-17.75, 23, 7.6), energy=0, size=0.3, color=(1.0, 0.5, 0.2)), 150))
 for lp, watts in lamps:
     b3d.key(lp.data, 'energy', [(1, 0), (96, 0), (118, watts)])
