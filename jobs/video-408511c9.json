@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/video-408511c9.py",
+ "nb_images": 144,
+ "images": "all",
+ "sortie": "video",
+ "largeur": 1920,
+ "format": 1.7777777777777777,
+ "qualite": "haute",
+ "echantillons": 24,
+ "guidage": false,
+ "lots": 20,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796831902.851"
+}

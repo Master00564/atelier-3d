@@ -634,12 +634,12 @@ def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0,
     return ob
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0, step=2.0):
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, step=2.0):
     """An animated sea: a grid `size` metres wide (vertices every `step` m) facing up, moved by the Ocean modifier in
-    displace mode; waves = wave scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab
-    that deep, so a water() material absorbs light with depth (turquoise over sand near the shore, dark blue offshore).
-    The modifier's own generated grid is not used: seen from above, the water read as a grey mirror (09/12, below).
-    To reach the horizon, add a big flat plane a little lower with a dark glossy water."""
+    displace mode; waves = wave scale; its time runs at constant speed over the frames. Give it clear glass
+    (preset('glass') with IOR 1.33) and colour the sea bed with seabed(): turquoise over the shallows, blue offshore.
+    It casts no shadow (Cycles stops shadow rays at refracting surfaces: the bed would get no light). To reach the
+    horizon, add a big flat plane a little lower with a dark glossy water."""
     n, h = int(round(size / step)) + 1, size / 2
     me = bpy.data.meshes.new('ocean')
     me.from_pydata([(-h + i * step, -h + j * step, 0.0) for j in range(n) for i in range(n)], [],
@@ -648,15 +648,11 @@ def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, dep
         p.use_smooth = True
     ob = bpy.data.objects.new('ocean', me)
     bpy.context.scene.collection.objects.link(ob)
-    ob.location = (0, 0, z)
+    ob.location, ob.visible_shadow = (0, 0, z), False
     m = ob.modifiers.new('ocean', 'OCEAN')
     m.geometry_mode, m.spatial_size, m.resolution = 'DISPLACE', int(size), resolution
     m.wave_scale, m.choppiness, m.wind_velocity = waves, 1.2, 12.0
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
-    if depth:
-        sol = ob.modifiers.new('slab', 'SOLIDIFY')
-        sol.thickness, sol.offset, sol.use_even_offset = depth, -1.0, True
-        ob.visible_shadow = False        # Cycles stops shadow rays at a refracting surface: the sea bed would get no light
     if mat:
         me.materials.append(mat)
     return ob
@@ -935,12 +931,34 @@ def tint(objs, hue=0.0, saturation=1.0, value=1.0, vary=0.0, skip=()):
     return mats
 
 
+def seabed(mat, deep=(0.02, 0.32, 0.36), depth=5.0, name='seabed'):
+    """A copy of a ground material (sand) that turns `deep` with depth below sea level: light at the shore, turquoise,
+    then deep blue-green at `depth` metres. Under clear glass water this reads as a real sea, clear and lit (the bed
+    gives the colour, the surface the reflections), which a water volume over a whole sea did not (09/12/2026)."""
+    m = mat.copy()
+    m.name = name
+    n, l = m.node_tree.nodes, m.node_tree.links
+    p = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
+    sep, span, mix = n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMapRange'), n.new('ShaderNodeMix')
+    mix.data_type = 'RGBA'
+    span.inputs['From Min'].default_value, span.inputs['From Max'].default_value = 0.2, -depth
+    l.new(n.new('ShaderNodeNewGeometry').outputs['Position'], sep.inputs[0]); l.new(sep.outputs['Z'], span.inputs['Value'])
+    bc = p.inputs['Base Color']
+    if bc.links:
+        l.new(bc.links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = bc.default_value
+    mix.inputs[7].default_value = (*deep[:3], 1)
+    l.new(span.outputs[0], mix.inputs['Factor']); l.new(mix.outputs[2], bc)
+    return m
+
+
 def water(color=(0.35, 0.85, 0.85), density=0.15, name='water', rough=0.02):
-    """Clear water for a closed volume (a pool box, ocean(depth=)): a glass surface (IOR 1.33) and absorption inside, as
+    """Clear water for a closed volume (a pool, a basin, a fountain: boxes): a glass surface (IOR 1.33) and absorption inside, as
     real water: shallow over a light floor reads turquoise, deep turns dark blue, with no colour painted on. color: the
-    colour that passes; density: absorption per metre (0.05 a clear lake, 0.15-0.3 a lagoon or a pool). Give the water
-    object visible_shadow = False (ocean(depth=) does): Cycles stops shadow rays at refracting surfaces, so the floor
-    under the water gets no direct light and reads black (villa, 09/12)."""
+    colour that passes; density: absorption per metre (0.15-0.3 a pool). Give the water object visible_shadow = False:
+    Cycles stops shadow rays at refracting surfaces, so the floor under the water gets no direct light and reads black
+    (villa, 09/12). For a sea, use ocean() + seabed() instead."""
     m, n, l, p = _material(name)
     p.inputs['Base Color'].default_value, p.inputs['Roughness'].default_value = (1, 1, 1, 1), rough
     p.inputs['Transmission Weight'].default_value, p.inputs['IOR'].default_value = 1.0, 1.33
