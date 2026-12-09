@@ -62,7 +62,7 @@ def polish(px, u, v):                                      # green = roughness: 
 
 
 repaint('diff', enamel)
-repaint('arm', polish)
+repaint('rough', polish)
 
 # ---------------------------------------------------------------- 10:10
 bpy.context.view_layer.update()
