@@ -1,6 +1,6 @@
 {
  "job": "images-408511c9",
- "envoye": "1796837592.710",
+ "envoye": "1796838551.240",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 1,
-  "s_par_image_median": 136.3,
-  "s_par_image_max": 136.3,
+  "s_par_image_median": 131.6,
+  "s_par_image_max": 131.6,
   "notes": {
    "plan": {
     "image": "plan-6c268ff789.png",
@@ -52,7 +52,7 @@
    "plant_bush_6": {
     "triangles": 9232,
     "size_m": [
-     1.1,
+     1.7,
      0.9
     ]
    },
@@ -73,9 +73,9 @@
     "copies_per_density_unit": 873873
    },
    "scatter_land_model_searsia_lucida": {
-    "seeded_area_m2": 61467.0,
+    "seeded_area_m2": 61488.6,
     "variants": 7,
-    "copies_per_density_unit": 61467
+    "copies_per_density_unit": 61489
    },
    "counts": {
     "olives": 295,
