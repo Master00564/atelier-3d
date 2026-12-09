@@ -20,7 +20,7 @@ stucco = b3d.pbr('white_stucco', scale=0.5)[0]
 concrete = b3d.pbr('brushed_concrete_04', scale=0.4)[0]
 oak = b3d.pbr('oak_veneer_01', scale=0.6)[0]
 pavers = b3d.pbr('stone_pavers', scale=0.35)[0]
-grass = b3d.pbr('grass_ground', scale=0.25)[0]
+grass = b3d.pbr('leafy_grass', scale=0.5)[0]
 glass = b3d.preset('glass', name='window')
 water = b3d.preset('glass', rgba=(0.55, 0.85, 0.9, 1), name='water')
 warm = b3d.preset('matte_plastic', rgba=(0.05, 0.04, 0.035, 1), name='interior')   # dark room, lit later
@@ -35,10 +35,12 @@ parts = [(b3d.box('plinth', (0, 0, 0.2), (22, 13, 0.4), pavers), 8),
          (b3d.box('upper_floor', (1.5, 1.5, 4.9), (10, 6, 3.0), oak), 22),
          (b3d.box('roof_low', (-2.5, 1.0, 3.53), (13, 8, 0.25), concrete), 28),
          (b3d.box('roof_high', (1.5, 1.5, 6.53), (11, 7, 0.25), concrete), 32),
-         (b3d.box('pool', (5.5, -3.6, 0.36), (8, 3.6, 0.1), water), 36)]
+         (b3d.box('pool', (5.5, -3.6, 0.42), (8, 3.6, 0.02), water), 36)]   # water skin on the terrace
 for x in (-7.0, -4.2, -1.4, 1.4):          # glass bays on the ground floor's face (y = -2.5): glass, lit room, wall
     parts += [(b3d.box('glass', (x + 0.7, -2.545, 1.75), (2.5, 0.03, 2.6), glass), 40),
               (b3d.box('room', (x + 0.7, -2.515, 1.75), (2.4, 0.01, 2.5), warm), 40)]
+for k in range(13):                         # vertical fins in front of the upper floor: rhythm and shadow lines
+    parts.append((b3d.box('fin', (-3.3 + k * 0.8, -1.75, 4.9), (0.08, 0.4, 3.0), concrete), 46 + k))
 for x in (-2.0, 1.5, 5.0):                 # upper floor windows on its face (y = -1.5)
     parts += [(b3d.box('glass', (x, -1.545, 4.9), (2.6, 0.03, 2.2), glass), 44),
               (b3d.box('room', (x, -1.515, 4.9), (2.5, 0.01, 2.1), warm), 44)]
@@ -50,17 +52,17 @@ for obj, fr in parts:   # what stands on the ground shows its flat footprint fir
 building = [stucco, concrete, oak, pavers, glass, water, warm]
 sweep_b = b3d.reveal(building, front=-16, axis=(1, 0.3, 0), soft=3.0)
 sweep_g = b3d.reveal([grass], front=-16, axis=(1, 0.3, 0), soft=3.0, clay=(0.02, 0.06, 0.16, 1))
-for sock in (sweep_b, sweep_g):
-    b3d.key(sock, 'default_value', [(1, -16), (64, -16), (104, 18)])
+b3d.key(sweep_b, 'default_value', [(1, -16), (64, -16), (104, 18)])
+b3d.key(sweep_g, 'default_value', [(1, -16), (64, -16), (104, 18), (120, 260)])   # then the whole ground, far out
 s.lines(color=(0.78, 0.88, 1.0), thickness=1.4, alpha=[(1, 1.0), (64, 1.0), (100, 0.0)])
-b3d.key(glow_in, 'default_value', [(1, 0.0), (104, 0.0), (128, 6.0)])
+b3d.key(glow_in, 'default_value', [(1, 0.0), (104, 0.0), (128, 2.5)])
 
 # ---------------------------------------------------------------- light and camera
 strength, _ = b3d.hdri('qwantani_sunset_puresky', strength=1.0, turn=200)
 b3d.key(strength, 'default_value', [(1, 0.35), (64, 0.35), (110, 1.0)])
 b3d.rig('golden_hour', [p for p, _ in parts], power=1.0)
-start, aim = b3d.frame([p for p, _ in parts], direction=(-0.55, -1, 0.75), lens=35, fill=0.85)
-end, _ = b3d.frame([p for p, _ in parts], direction=(-0.45, -1, 0.55), lens=35, fill=1.0)
+start, aim = b3d.frame([p for p, _ in parts], direction=(-0.6, -1, 0.5), lens=35, fill=0.8)      # high enough to see the sunset sky
+end, _ = b3d.frame([p for p, _ in parts], direction=(-0.5, -1, 0.4), lens=35, fill=0.92)
 b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim)], lens=35)
 s.glow(strength=0.25, threshold=1.2)
 s.render()
