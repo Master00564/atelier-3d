@@ -1,6 +1,6 @@
 {
  "job": "montre-apercu",
- "envoye": "1796782391.738",
+ "envoye": "1796782904.638",
  "sortie": "images",
  "images_rendues": 2,
  "rendu": {
@@ -10,33 +10,9 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 2,
-  "s_par_image_median": 66.3,
-  "s_par_image_max": 66.3,
+  "s_par_image_median": 34.3,
+  "s_par_image_max": 34.3,
   "notes": {
-   "glow_inputs": [
-    "Image",
-    "Type",
-    "Quality",
-    "Threshold",
-    "Smoothness",
-    "Clamp",
-    "Maximum",
-    "Strength",
-    "Saturation",
-    "Tint",
-    "Size",
-    "Streaks",
-    "Streaks Angle",
-    "Iterations",
-    "Fade",
-    "Color Modulation",
-    "Diagonal",
-    "Sun Position",
-    "Jitter",
-    "Kernel Data Type",
-    "Kernel",
-    "Kernel"
-   ],
    "parts": [
     "pocket_watch_button",
     "pocket_watch_frame",
