@@ -1,38 +1,73 @@
 {
  "job": "boucle-c18ec6f4",
- "envoye": "1796771703.257",
+ "envoye": "1796778753.101",
  "sortie": "boucle",
- "images_rendues": 96,
+ "images_rendues": 144,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
-  "look": "AgX - Medium High Contrast",
-  "size": "1080x608",
+  "look": "AgX - High Contrast",
+  "size": "1280x720",
   "samples": 24,
-  "machines": 3,
-  "s_par_image_median": 23.9,
-  "s_par_image_max": 33.6,
-  "notes": {},
+  "machines": 14,
+  "s_par_image_median": 14.7,
+  "s_par_image_max": 23.9,
+  "notes": {
+   "glow_inputs": [
+    "Image",
+    "Type",
+    "Quality",
+    "Threshold",
+    "Smoothness",
+    "Clamp",
+    "Maximum",
+    "Strength",
+    "Saturation",
+    "Tint",
+    "Size",
+    "Streaks",
+    "Streaks Angle",
+    "Iterations",
+    "Fade",
+    "Color Modulation",
+    "Diagonal",
+    "Sun Position",
+    "Jitter",
+    "Kernel Data Type",
+    "Kernel",
+    "Kernel"
+   ],
+   "parts": [
+    "pocket_watch_button",
+    "pocket_watch_frame",
+    "pocket_watch_hand_hours",
+    "pocket_watch_hand_minutes",
+    "pocket_watch_hand_secondes",
+    "pocket_watch_ring"
+   ]
+  },
   "extensions": {}
  },
  "planche": [
   "f001",
-  "f010",
-  "f018",
+  "f014",
   "f027",
-  "f036",
-  "f044",
+  "f040",
   "f053",
-  "f061",
-  "f070",
+  "f066",
   "f079",
-  "f087",
-  "f096"
+  "f092",
+  "f105",
+  "f118",
+  "f131",
+  "f144"
  ],
- "duree_s": 4.0,
+ "duree_s": 6.0,
  "video": "boucle.mp4",
+ "video_webm": "boucle.webm",
  "poster": "poster.webp",
  "poids_mo": {
-  "boucle.mp4": 0.19
+  "boucle.mp4": 0.28,
+  "boucle.webm": 0.57
  }
 }
