@@ -1,0 +1,58 @@
+{
+ "job": "archi-apercu",
+ "envoye": "1796778144.619",
+ "sortie": "images",
+ "images_rendues": 6,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "1600x900",
+  "samples": 24,
+  "machines": 6,
+  "s_par_image_median": 71.1,
+  "s_par_image_max": 77.2,
+  "notes": {
+   "glow_inputs": [
+    "Image",
+    "Type",
+    "Quality",
+    "Threshold",
+    "Smoothness",
+    "Clamp",
+    "Maximum",
+    "Strength",
+    "Saturation",
+    "Tint",
+    "Size",
+    "Streaks",
+    "Streaks Angle",
+    "Iterations",
+    "Fade",
+    "Color Modulation",
+    "Diagonal",
+    "Sun Position",
+    "Jitter",
+    "Kernel Data Type",
+    "Kernel",
+    "Kernel"
+   ]
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f030",
+  "f064",
+  "f084",
+  "f110",
+  "f144"
+ ],
+ "jeux": [
+  1600
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.2
+ }
+}
