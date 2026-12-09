@@ -1,6 +1,6 @@
 {
  "job": "images-408511c9",
- "envoye": "1796837103.754",
+ "envoye": "1796837592.710",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 1,
-  "s_par_image_median": 90.4,
-  "s_par_image_max": 90.4,
+  "s_par_image_median": 136.3,
+  "s_par_image_max": 136.3,
   "notes": {
    "plan": {
     "image": "plan-6c268ff789.png",
@@ -63,19 +63,19 @@
    ],
    "stones": 9,
    "scatter_hills_model_island_tree_01_0": {
-    "seeded_area_m2": 881435.8,
+    "seeded_area_m2": 873872.6,
     "variants": 1,
-    "copies_per_density_unit": 881436
+    "copies_per_density_unit": 873873
    },
    "scatter_hills_cypress.002": {
-    "seeded_area_m2": 881435.8,
+    "seeded_area_m2": 873872.6,
     "variants": 1,
-    "copies_per_density_unit": 881436
+    "copies_per_density_unit": 873873
    },
    "scatter_land_model_searsia_lucida": {
-    "seeded_area_m2": 61872.3,
+    "seeded_area_m2": 61467.0,
     "variants": 7,
-    "copies_per_density_unit": 61872
+    "copies_per_density_unit": 61467
    },
    "counts": {
     "olives": 295,
