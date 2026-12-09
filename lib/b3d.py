@@ -503,14 +503,15 @@ def parts(source):
     return out
 
 
-def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None, avoid=(), margin=1.0):
+def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None, avoid=(), margin=1.0, zmin=None):
     """Scatters copies of `source` over `surface`: a mesh, or a whole model() (overlapping parts merged, separate
     variants picked at random per point). Density per square metre on the faces that look up (not sides nor
     undersides), random turn and size. Copies share their geometry and take the surface's visibility; the report gives
     the seeded area (copies = area x density); past ~150 000 a 16 GB machine runs short. On frames where s.lines()
     shows, the copies are off (Freestyle cannot hold them): let the lines fade before the cover grows.
     within=((x, y), radius): only that far from a point; avoid=[objects]: nothing closer than `margin` metres to them
-    (the house, a terrace, paths, a dock). Returns the density socket (key it to grow)."""
+    (the house, a terrace, paths, a dock); zmin: only above that height (in the surface's own space: no trees on a sea
+    bed). Returns the density socket (key it to grow)."""
     bpy.context.view_layer.update()              # fresh matrices whatever was moved before
     variants = parts(source)
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
@@ -535,6 +536,13 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     sx, sy, sz = surface.scale
     area = sum(f.area for f in surface.data.polygons if f.normal.z > 0.5) * sx * sy
     keep = up.outputs[0]
+    if zmin is not None:
+        pz, high, both0 = n.new('ShaderNodeSeparateXYZ'), n.new('FunctionNodeCompare'), n.new('FunctionNodeBooleanMath')
+        high.data_type, high.operation, both0.operation = 'FLOAT', 'GREATER_THAN', 'AND'
+        sock(high, 'B', 'VALUE').default_value = zmin
+        l.new(n.new('GeometryNodeInputPosition').outputs['Position'], pz.inputs[0]); l.new(pz.outputs['Z'], sock(high, 'A', 'VALUE'))
+        l.new(keep, both0.inputs[0]); l.new(high.outputs[0], both0.inputs[1])
+        keep = both0.outputs[0]
     if within:
         (cx, cy), radius = within
         c = surface.matrix_world.inverted() @ Vector((cx, cy, surface.matrix_world.translation.z))
@@ -720,7 +728,7 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None):
             continue
         a, d = rnd.uniform(0, 2 * math.pi), r * rnd.uniform(0.72, 1.0)
         s = cr * rnd.uniform(0.65, 1.2) * (0.6 + 0.4 * r / (w / 2))
-        res = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=s, matrix=Matrix.Translation(
+        res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=s, matrix=Matrix.Translation(   # 80 faces (1 = 20: faceted)
             (d * math.cos(a), d * math.sin(a), foot + t * tall)) @ Matrix.Diagonal((1, 1, 0.85, 1)))
         for v in res['verts']:
             v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.22 * s
@@ -1056,11 +1064,13 @@ def bake(obj, size=1024, kind='COMBINED', samples=128, margin=8):
 
 
 # ---------------------------------------------------------------- light and camera
-def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=None):
+def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=None, seen=None):
     """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate.
     background=(r, g, b): the camera sees that flat colour (a black void for products) while reflections and light
     still come from the HDRI. sun_toward=(x, y): finds the sun (brightest point of the upper half) and turns the HDRI
-    so it sits in that direction (e.g. in frame, behind the subject); the report gives its elevation and the turn."""
+    so it sits in that direction (e.g. in frame, behind the subject); the report gives its elevation and the turn.
+    seen: how bright the camera sees the sky, as a share of `strength` (0.4: a dusk sky lights the land enough without
+    burning where it shows in the frame)."""
     w = bpy.context.scene.world
     n, l = w.node_tree.nodes, w.node_tree.links
     bg = next(x for x in n if x.type == 'BACKGROUND')
@@ -1083,9 +1093,17 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=No
     tint.inputs[7].default_value = (1, 1, 1, 1)
     l.new(env.outputs['Color'], tint.inputs[6]); l.new(tint.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = strength
+    out = bg.inputs['Strength']
+    if seen is not None:                                             # strength x (seen for camera rays, 1 for the rest)
+        span, mul = n.new('ShaderNodeMapRange'), n.new('ShaderNodeMath')
+        span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = 1.0, seen
+        mul.operation, mul.inputs[0].default_value = 'MULTIPLY', strength
+        l.new(n.new('ShaderNodeLightPath').outputs['Is Camera Ray'], span.inputs['Value'])
+        l.new(span.outputs[0], mul.inputs[1]); l.new(mul.outputs[0], bg.inputs['Strength'])
+        out = mul.inputs[0]
     if background is not None:
         void(background)
-    return bg.inputs['Strength'], tint.inputs[7]
+    return out, tint.inputs[7]
 
 
 def sun(toward=(0.0, 1.0), elevation=3.0, size=0.6, strength=40.0, color=(1.0, 0.6, 0.3), lamp=3.0, distance=9000.0):

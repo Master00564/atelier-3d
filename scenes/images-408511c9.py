@@ -8,7 +8,8 @@ comes down slowly from the plan to a drone view from the sea. 144 frames (12 s a
 Tools shown: Plan + sheet(fade=) (the site plan drawn from the scene's own numbers), heightfield (coast, sea bed and
 hills from one function), box, window, bevel, wear, appear, s.lines, reveal, void, hdri(sun_toward=), sun,
 water + ocean(depth=), model + parts + instance + tint (olives, shrubs, boulders), plant (cypresses, lavender, box),
-scatter (shrubs on the far hills), light(kelvin), terrain (mountains), haze, glow, grade, camera.
+scatter (a forest on the far hills, shrubs under the near trees, zmin=), light(kelvin), terrain (mountains), haze,
+glow, grade, camera.
 Change the numbers of section 1: the plan, the model and the real place all follow.
 
     python rendre.py exemple_transformation.py <dest> --qualite essai --images 1,40,72,100,144
@@ -39,7 +40,7 @@ SUN = (-0.55, 1.0)                         # the setting sun: left of the view, 
 
 def shore_y(x):
     """The coast: wobbly, turning inland on the left (open sea and the sun there) and a little on the right."""
-    return 1.6 * noise.noise(Vector((x / 13.0, 0.5, 3.0))) + 0.55 * max(0.0, -46 - x) ** 1.25 + 0.35 * max(0.0, x - 75)
+    return 1.6 * noise.noise(Vector((x / 13.0, 0.5, 3.0))) + 1.1 * max(0.0, -40 - x) ** 1.3 + 0.35 * max(0.0, x - 75)
 
 
 TERRACES = [(-36, 48, 3, 10, 2.2),         # (x0, x1, y0, y1, top): lower garden
@@ -48,8 +49,8 @@ TERRACES = [(-36, 48, 3, 10, 2.2),         # (x0, x1, y0, y1, top): lower garden
             (-26, 20, 31, 46, 7.4)]        # house terrace and floor
 HOUSE, GUEST = (-26, 20, 36, 46), (24, 38, 26, 36)           # pavilions (x0, x1, y0, y1)
 POOL = (-9, 13, 18.5, 25.5)
-PROFILE = [(0, 0.0), (3, 1.4), (10, 3.2), (16, 5.2), (31, 6.6), (46, 8.4), (70, 13), (120, 28), (200, 50), (320, 82),
-           (500, 115), (900, 150)]        # natural ground height by distance from the shore
+PROFILE = [(0, 0.0), (3, 1.4), (10, 3.2), (16, 5.2), (31, 6.6), (46, 8.4), (70, 11.5), (120, 16), (200, 21), (320, 24),
+           (500, 26), (900, 28)]          # natural ground by distance from the shore: gentle, or the hill hides sea and sky
 
 
 def level(x, y):
@@ -106,13 +107,12 @@ for box_x, n_ol, n_cy in (((-30, 48), 12, 0), ((-78, -38), 22, 14), ((50, 100), 
                    ok=lambda a, b: b - shore_y(a) > 3)
     olives += [(a, b, rnd.uniform(1.0, 1.5)) for a, b in pts[:n_ol]]
     cypresses += [(a, b, rnd.uniform(0.85, 1.3)) for a, b in pts[n_ol:]]
-hill = sprinkle(400, (-150, 300), (62, 420), 7.0, [], ok=lambda a, b: land(a, b) > 3 and not (-40 < a < 52 and b < 70))
-olives += [(a, b, rnd.uniform(1.0, 1.6)) for a, b in hill[:260]]
-cypresses += [(a, b, rnd.uniform(0.9, 1.4)) for a, b in hill[260:]]
+hill = sprinkle(300, (-140, 160), (62, 109), 5.0, [], ok=lambda a, b: land(a, b) > 2 and not (-40 < a < 52 and b < 70))
+olives += [(a, b, rnd.uniform(1.0, 1.6)) for a, b in hill[:220]]
+cypresses += [(a, b, rnd.uniform(0.9, 1.4)) for a, b in hill[220:]]
 trees = [(a, b) for a, b, _ in olives + cypresses]
-shrubs = sprinkle(110, (-35, 47), (3.6, 9.6), 1.5, trees) + sprinkle(80, (-31, 43), (10.6, 15.6), 1.5, trees)
+shrubs = sprinkle(150, (-35, 47), (3.6, 9.6), 1.3, trees) + sprinkle(110, (-31, 43), (10.6, 15.6), 1.3, trees)
 shrubs += sprinkle(40, (-28, 46), (46.5, 62), 2.0, trees, ok=lambda a, b: not (HOUSE[0] < a < GUEST[1] and b < 46.5))
-shrubs += sprinkle(120, (-80, 100), (2, 66), 2.0, trees, ok=lambda a, b: b - shore_y(a) > 2.5 and not -37 < a < 49)
 lavender = [(x / 4, y) for y in (3.75, 10.75) for x in range(-140, 190, 3) if free(x / 4, y)]
 lavender += [(x / 4, y) for y in (5.35, 7.85) for x in range(-112, 140, 4) if not -31 < x / 4 < -26 and not 32 < x / 4 < 36.5]
 hedges = [(x, y) for y in (9.45, 15.45) for x in range(-35, 47) if free(x, y)]
@@ -127,9 +127,9 @@ for i in range(190):
 # ================================================================ 2. the plan (drawn from the numbers above)
 plan = b3d.Plan(x=(-80, 100), y=(-26, 80), px=34, seed=3)
 coast = [(x, min(shore_y(x), 80)) for x in range(-80, 101)]
-plan.shape(coast + [(100, 80), (-80, 80)], line=0.1, alpha=0.9, tone=0.34)          # land on the paper, the coast line
+plan.shape(coast + [(100, 80), (-80, 80)], line=0.1, alpha=0.9, tone=0.14)          # land on the paper, the coast line
 plan.grid(5.0, alpha=0.07)
-plan.waves(lambda x, y: y < shore_y(x) - 1.5, n=1100, alpha=0.32)
+plan.waves(lambda x, y: y < shore_y(x) - 1.5, n=1400, alpha=0.4)
 plan.line(rect(-62, 96, -6, 74), width=0.07, alpha=0.55, dash=(2.2, 1.0), closed=True)    # property line
 for x, y, size in rocks:
     plan.stone((x, y), size * 0.45)
@@ -210,7 +210,7 @@ plan.shape([(34.25, -9.9), (35.4, -11.6), (35.4, -16.6), (33.1, -16.6), (33.1, -
 plan.label((29.0, -12.5), '03', 0.8)
 for x, y, sc in olives:
     if plan.x[0] < x < plan.x[1] and y < plan.y[1]:
-        plan.canopy((x, y), 2.5 * sc)
+        plan.canopy((x, y), 2.5 * sc, fill=0.05)
 for x, y, sc in cypresses:
     if plan.x[0] < x < plan.x[1] and y < plan.y[1]:
         plan.circle((x, y), 1.05 * sc, line=0.05, fill=0.2)
@@ -218,7 +218,7 @@ for x, y, sc in cypresses:
             plan.line([(x, y), (x + 0.9 * sc * math.cos(math.radians(a)), y + 0.9 * sc * math.sin(math.radians(a)))], 0.025, 0.6)
 for x, y in shrubs:
     if y < plan.y[1]:
-        plan.canopy((x, y), 0.75, alpha=0.7, fill=0.1)
+        plan.canopy((x, y), 0.75, alpha=0.7, fill=0.04)
 for x, y in lavender[::2] + hedges:
     plan.circle((x, y), 0.42, line=0.03, alpha=0.6, fill=0.12)
 plan.shape(rect(52, 70, 40, 56), line=0.05, fill=0.05)                                # parking, two cars, the drive
@@ -242,7 +242,7 @@ sheet, _ = plan.sheet(z=0.02, fade=(80, 96), font=b3d.download(
 
 # ================================================================ 3. materials (Poly Haven, CC0) and presets
 facade = b3d.pbr('beige_wall_002', scale=0.5, rough=(0.5, 0.8))[0]
-paving = b3d.pbr('patio_tiles', scale=0.45, tint=(0.3, 1.3), rough=(0.4, 0.7))[0]         # warm slabs turned travertine
+paving = b3d.pbr('patio_tiles', scale=0.45, tint=(0.5, 1.05), rough=(0.4, 0.7))[0]        # warm slabs turned travertine (1.3: burnt white)
 wall_stone = b3d.pbr('sandstone_blocks_05', scale=0.45, rough=(0.6, 0.9))[0]
 soil = b3d.pbr('dry_ground_rocks', scale=0.35, rough=(0.8, 1.0), tint=(0.85, 0.55))[0]
 gravel = b3d.pbr('gravel_floor_02', scale=0.6, rough=(0.8, 1.0))[0]
@@ -293,13 +293,13 @@ ridge = b3d.terrain('range', (600, 6800, -1), size=(9000, 2400), height=750, mat
                     segments=(180, 48), feature=1100)                                     # low at its left end: the sun sets there
 peak = b3d.terrain('mountain', (1500, 2700, -1), size=(3200, 1800), height=560, mat=far_rock, rise=800, seed=3,
                    segments=(160, 90), feature=520)
-sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=SUN)
-sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.7, strength=60.0, color=(1.0, 0.55, 0.22), lamp=0.0)
+sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=2.2, sun_toward=SUN, seen=0.55)      # 1.0 left the land in the dark (09/12)
+sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.6, strength=15.0, color=(1.0, 0.45, 0.15), lamp=0.0)   # 60: a white blob
 opening = b3d.void((0.008, 0.03, 0.08))
 b3d.key(opening, 'default_value', [(1, 1.0), (80, 1.0), (100, 0.0)])
-b3d.key(sky, 'default_value', [(1, 0.35), (76, 0.35), (100, 1.0)])                         # model stage: a dim, cool light
+b3d.key(sky, 'default_value', [(1, 0.6), (76, 0.6), (100, 2.2)])                           # model stage: a dim, cool light
 b3d.key(sky_tint, 'default_value', [(1, (0.55, 0.7, 1.0, 1)), (76, (0.55, 0.7, 1.0, 1)), (100, (1, 1, 1, 1))])
-b3d.key(sun_lamp.data, 'energy', [(1, 0.0), (80, 0.0), (100, 2.5)])
+b3d.key(sun_lamp.data, 'energy', [(1, 0.0), (80, 0.0), (100, 3.0)])
 for o in (near, far, sea_obj, far_water, ridge, peak, sun_disc):
     b3d.key(o, 'hide_render', [(1, True), (79, True), (80, False)], interp='CONSTANT')
 for g in (near, far):                                                                      # the land rises from the paper
@@ -480,7 +480,7 @@ b3d.tint(shrub, saturation=0.75, vary=0.2)
 stones = [p for k in ('rock_moss_set_02', 'namaqualand_boulder_05', 'namaqualand_boulder_03') for p in b3d.parts(roots[k])]
 b3d.tint(stones, saturation=0.25, value=1.7, vary=0.2)           # pale limestone, as on that coast
 cypress = [b3d.plant('cypress', h, seed=k) for k, h in enumerate((9.0, 12.0, 15.0))]
-lav = b3d.plant('bush', 0.55, width=0.8, seed=5, leaf=(0.2, 0.17, 0.3))                    # lavender, grey-violet
+lav = b3d.plant('bush', 0.55, width=0.8, seed=5, leaf=(0.15, 0.13, 0.19))                  # lavender, grey-violet (more reads electric)
 box_bush = b3d.plant('bush', 0.9, width=1.1, seed=6, leaf=(0.025, 0.055, 0.02))           # clipped box
 s.note('olive_size_m', [round(v, 1) for v in b3d.bounds([olive])[1]])
 s.note('stones', len(stones))
@@ -507,10 +507,16 @@ for x, y, size in rocks:
                     sweep_at(x) - 2, 'pop'))
 for obj, fr, mode in growing:
     b3d.appear(obj, round(fr), length=12, mode=mode)
-hill_cover = b3d.scatter(far, roots['searsia_lucida'], density=0.0, scale=(0.5, 1.0), seed=8, within=((150, 400), 300))
-b3d.key(hill_cover, 'default_value', [(1, 0.0), (88, 0.0), (104, 0.004)])                   # ~1 100 shrubs on the far hills
-for o in [olive, *cypress, lav, box_bush, *stones] + [x for r in roots.values() for x in (r, *r.children_recursive)]:
-    o.hide_render = True                  # sources out of shot; the shrub parts stay renderable: scatter hides them itself
+# the far hills: a scattered forest of the same olives and cypresses (thousands of copies of two meshes), and shrubs
+# under the trees of the near slopes; nothing below 1 m (sea bed, beach), nothing on the built terraces
+forest = b3d.scatter(far, olive, density=0.0, scale=(1.0, 1.6), seed=21, zmin=1.5)
+spires = b3d.scatter(far, cypress[2], density=0.0, scale=(0.6, 1.0), seed=22, zmin=1.5)
+cover = b3d.scatter(near, roots['searsia_lucida'], density=0.0, scale=(0.5, 1.0), seed=23, zmin=1.0,
+                    avoid=[deck, *garden, built[1], *stairs[::4], *dock_stair[::4]], margin=1.5)
+for socket, value in ((forest, 0.008), (spires, 0.0015), (cover, 0.03)):
+    b3d.key(socket, 'default_value', [(1, 0.0), (88, 0.0), (104, value)])
+for o in [lav, box_bush, *stones, cypress[0], cypress[1]] + [x for r in roots.values() for x in (r, *r.children_recursive)]:
+    o.hide_render = True                  # sources out of shot; scattered sources stay renderable: scatter hides them itself
 
 # ================================================================ 7. lights of the evening
 for x0, x1, y, z in ((-35, 47, 2.95, 1.2), (-31, 43, 9.95, 3.4), (-29, 45, 15.95, 5.6)):     # wall lights on every terrace
@@ -528,7 +534,8 @@ for x, y, z in [(x, y, 2.25) for x in range(-26, 34, 6) for y in (5.65, 7.35)] +
 for x in (-6, 0, 6, 11):                                           # pool lights and the water's own glow
     for y in (18.75, 25.25):
         lamps.append((b3d.light('POINT', (x, y, 5.9), energy=0, size=0.08, color=(0.75, 0.95, 1.0)), 60))
-lamps.append((b3d.light('AREA', (2, 22, 5.1), (180, 0, 0), energy=0, size=21, size_y=6.5, color=(0.5, 0.9, 1.0)), 180))
+pool_glow = b3d.light('AREA', (2, 22, 5.1), (180, 0, 0), energy=0, size=21, size_y=6.5, color=(0.5, 0.9, 1.0))
+b3d.key(pool_glow.data, 'energy', [(1, 0), (18, 0), (28, 90), (76, 90), (92, 20), (118, 180)])   # the model's pool reads blue, as on the plan
 lamps.append((b3d.light('POINT', (-17.75, 23, 7.6), energy=0, size=0.3, color=(1.0, 0.5, 0.2)), 150))
 for lp, watts in lamps:
     b3d.key(lp.data, 'energy', [(1, 0), (96, 0), (118, watts)])
@@ -548,8 +555,8 @@ ground_objs = [sheet, near, far, sea_obj, far_water, ridge, peak, sun_disc]
 s.lines(color=(0.8, 0.9, 1.0), thickness=1.2, alpha=[(1, 1.0), (62, 1.0), (78, 0.0)], exclude=ground_objs + waters)
 haze = s.haze(color=(0.93, 0.72, 0.66), start=150, depth=4000, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (80, 0.0), (100, 0.4)])
-b3d.camera(path=[(1, (3, -52, 70)), (72, (1, -50, 46)), (N, (0, -48, 27))],      # plan from high up -> drone view from the sea
-           target=[(1, (6, 26, 0)), (72, (6, 32, 3)), (N, (6, 60, 6))], lens=26)
+b3d.camera(path=[(1, (8, -18, 105)), (72, (8, -45, 58)), (N, (8, -62, 27))],    # plan seen from above -> drone view from the sea
+           target=[(1, (8, 22, 0)), (72, (8, 25, 2)), (N, (10, 60, 3.3))], lens=30)   # last: 11 deg down, sky = top fifth
 s.note('counts', {'olives': len(olives), 'cypresses': len(cypresses), 'shrubs': len(shrubs), 'lavender': len(lavender),
                   'hedges': len(hedges), 'rocks': len(rocks), 'lamps': len(lamps)})
 s.glow(strength=0.3, threshold=1.0)
