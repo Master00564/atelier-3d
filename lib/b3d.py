@@ -634,24 +634,18 @@ def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0,
     return ob
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0, step=2.0):
-    """An animated sea: a grid `size` metres wide (vertices every `step` m) facing up, moved by the Ocean modifier in
-    displace mode; waves = wave scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab
-    that deep, so a water() material absorbs light with depth (turquoise over sand near the shore, dark blue offshore).
-    The modifier's own generated grid is not used: seen from above, the water read as a grey mirror (09/12, below).
-    To reach the horizon, add a big flat plane a little lower with a dark glossy water."""
-    n, h = int(round(size / step)) + 1, size / 2
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0):
+    """An animated sea (Ocean modifier, generated grid centred on the object): spatial size in metres, waves = wave
+    scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab that deep, so a water()
+    material absorbs light with depth (turquoise over sand near the shore, dark blue offshore). To reach the horizon,
+    add a big flat disc a little lower with a dark glossy water."""
     me = bpy.data.meshes.new('ocean')
-    me.from_pydata([(-h + i * step, -h + j * step, 0.0) for j in range(n) for i in range(n)], [],
-                   [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(n - 1) for i in range(n - 1)])
-    for p in me.polygons:
-        p.use_smooth = True
     ob = bpy.data.objects.new('ocean', me)
     bpy.context.scene.collection.objects.link(ob)
     ob.location = (0, 0, z)
     m = ob.modifiers.new('ocean', 'OCEAN')
-    m.geometry_mode, m.spatial_size, m.resolution = 'DISPLACE', int(size), resolution
-    m.wave_scale, m.choppiness, m.wind_velocity = waves, 1.2, 12.0
+    m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
+    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
     if depth:
         sol = ob.modifiers.new('slab', 'SOLIDIFY')
