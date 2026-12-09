@@ -108,7 +108,7 @@ def extension(ident):
 class Scene:
     """Clears the file, reads the command line, sets the timeline and the colour; render() writes f001.png..."""
 
-    def __init__(self, frames=160, fps=24, seed=7, exposure=-0.4):
+    def __init__(self, frames=160, fps=24, seed=7, exposure=-0.4, look='Medium High Contrast'):
         a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
         self.out = a[0] if a else os.path.join(os.getcwd(), 'rendu')
         self.which = a[1] if len(a) > 1 else 'none'
@@ -123,9 +123,9 @@ class Scene:
         sc.world = bpy.data.worlds.new('world')   # 5.x: comes with its node tree (use_nodes is deprecated)
         vs = sc.view_settings
         vs.view_transform, vs.exposure = 'AgX', exposure
-        for look in ('AgX - Medium High Contrast', 'Medium High Contrast'):
+        for name in (f'AgX - {look}', look):   # AgX looks: Punchy, High Contrast, Medium High/Low Contrast, Base Contrast...
             try:
-                vs.look = look
+                vs.look = name
                 break
             except TypeError:
                 continue
@@ -150,6 +150,38 @@ class Scene:
                                   use_selection=objects is not None, export_cameras=False, export_lights=False)
         _REPORT['notes'][f'{name}.glb'] = f'{os.path.getsize(path) / 1e6:.2f} MB'
         return path
+
+    def glow(self, strength=0.4, threshold=1.0, size=0.5):
+        """Bloom around the brightest parts (highlights on metal, lit windows), in the compositor (5.x node group API)."""
+        sc = self.sc
+        tree = bpy.data.node_groups.new('b3d_post', 'CompositorNodeTree')
+        sc.compositing_node_group = tree
+        tree.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+        rl, g, out = tree.nodes.new('CompositorNodeRLayers'), tree.nodes.new('CompositorNodeGlare'), tree.nodes.new('NodeGroupOutput')
+        done = []
+        for name, value in (('Type', 'Bloom'), ('Quality', 'High'), ('Strength', strength), ('Threshold', threshold), ('Size', size)):
+            if name in g.inputs:
+                try:
+                    g.inputs[name].default_value = value
+                    done.append(name)
+                except (TypeError, ValueError):
+                    pass
+        for attr, value in (('glare_type', 'BLOOM'), ('quality', 'HIGH')):   # older property form
+            if attr not in [d.lower() for d in done] and hasattr(g, attr):
+                setattr(g, attr, value)
+        tree.links.new(rl.outputs['Image'], g.inputs['Image'])
+        tree.links.new(g.outputs['Image'], out.inputs['Image'])
+        _REPORT['notes']['glow_inputs'] = [i.name for i in g.inputs]
+
+    def lines(self, color=(1, 1, 1), thickness=1.2, alpha=None):
+        """Freestyle outlines (silhouettes, creases, borders): the architect's-model look. alpha: [(frame, 0..1)] to fade."""
+        self.sc.render.use_freestyle = True
+        fs = self.sc.view_layers[0].freestyle_settings
+        ls = (fs.linesets[0] if len(fs.linesets) else fs.linesets.new('b3d')).linestyle
+        ls.color, ls.thickness = color[:3], thickness
+        if alpha:
+            key(ls, 'alpha', alpha)
+        return ls
 
     def motion_blur(self, shutter=0.5):
         self.sc.render.use_motion_blur = True
@@ -203,25 +235,63 @@ class Scene:
 
 
 # ---------------------------------------------------------------- animation
-def key(target, path, values):
-    """values: [(frame, value), ...]; target is an object, a light, or a node socket (path 'default_value').
-    Blender's default Bezier keys already ease in and out."""
-    for fr, v in values:
-        setattr(target, path, v)
-        target.keyframe_insert(path, frame=fr)
+def key(target, path, values, interp=None):
+    """values: [(frame, value), ...]; target is an object, a light, a material socket or any keyable property.
+    Default Bezier keys ease in and out (still at both ends: loops close cleanly). interp='LINEAR': constant speed
+    (turntables, a hand turning exactly one turn in a loop); 'CONSTANT': a cut."""
+    pe = bpy.context.preferences.edit
+    old = pe.keyframe_new_interpolation_type
+    if interp:
+        pe.keyframe_new_interpolation_type = interp
+    try:
+        for fr, v in values:
+            setattr(target, path, v)
+            target.keyframe_insert(path, frame=fr)
+    finally:
+        pe.keyframe_new_interpolation_type = old
 
 
-def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True):
-    """Hidden until `frame`, then arrives: 'grow' (rises from the floor), 'stretch' (unrolls along its length, for
-    planks and boards), 'drop' (falls into place), 'pop' (scales up from nothing)."""
+def turntable(obj, frames, turns=1.0, axis=2):
+    """Turns obj `turns` full turns about one axis (0 x, 1 y, 2 z) at constant speed from frame 1 to frames + 1:
+    render 1 to frames and the loop is seamless."""
+    start = obj.rotation_euler[axis]
+    for fr, a in ((1, start), (frames + 1, start + turns * 2 * math.pi)):
+        e = obj.rotation_euler.copy()
+        e[axis] = a
+        key(obj, 'rotation_euler', [(fr, e)], interp='LINEAR')
+
+
+def spread(objs, direction=(0, -1, 0), step=0.01):
+    """Offsets for an exploded view: parts ordered along `direction`, each one `step` further than the last."""
+    d = Vector(direction).normalized()
+    order = sorted(objs, key=lambda o: bounds([o])[0].dot(d))
+    return [(o, tuple(d * step * (i + 1))) for i, o in enumerate(order)]
+
+
+def explode(moves, out=(30, 66), back=(90, 126)):
+    """Exploded view that closes again: moves = [(obj, (dx, dy, dz)), ...] in the parent's space (spread() makes them).
+    Parts leave during `out`, come back during `back`; eased, so a loop that ends assembled closes cleanly."""
+    for o, d in moves:
+        base = o.location.copy()
+        far = base + Vector(d)
+        key(o, 'location', [(1, base), (out[0], base), (out[1], far), (back[0], far), (back[1], base)])
+
+
+def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True, hide=True):
+    """Arrives at `frame`: 'grow' (rises from the floor), 'stretch' (unrolls along its length, for planks and boards),
+    'drop' (falls into place), 'pop' (scales up from nothing). hide=False keeps it visible in its start state before
+    `frame` (a 'grow' then shows its flat footprint: with s.lines() that is the plan the building rises from)."""
     parts = [obj] + (list(obj.children_recursive) if children else [])
-    for o in parts:
+    for o in parts if hide else []:
         for fr, h in ((1, True), (max(1, frame - 1), True), (frame, False)):
             o.hide_render = h; o.keyframe_insert('hide_render', frame=fr)
     base_loc, base_scale = obj.location.copy(), obj.scale.copy()
     start_scale = {'grow': (base_scale.x, base_scale.y, 0.001), 'stretch': (base_scale.x * 0.05, base_scale.y, base_scale.z),
                    'drop': base_scale * 0.92, 'pop': base_scale * 0.001}[mode]
     start_loc = base_loc + Vector((0, 0, {'drop': lift, 'stretch': 0.03}.get(mode, 0)))
+    if mode == 'grow':   # squashed onto its own bottom, so it rises from where it stands
+        c, size = bounds([obj])
+        start_loc.z += (c.z - size.z / 2) - obj.matrix_world.translation.z
     for fr, loc, scale in ((frame, start_loc, start_scale), (frame + length, base_loc, base_scale)):
         obj.location, obj.scale = loc, scale
         obj.keyframe_insert('location', frame=fr); obj.keyframe_insert('scale', frame=fr)
@@ -301,6 +371,16 @@ def model(ident, location, turn=0.0, res='1k'):
     return root
 
 
+def bounds(objs):
+    """(centre, size) of the world bounding box of objs and their children (meshes, curves, text)."""
+    bpy.context.view_layer.update()
+    pts = [o.matrix_world @ Vector(c) for x in objs for o in [x, *x.children_recursive]
+           if o.type in ('MESH', 'CURVE', 'FONT') for c in o.bound_box]
+    lo = Vector([min(p[i] for p in pts) for i in range(3)])
+    hi = Vector([max(p[i] for p in pts) for i in range(3)])
+    return (lo + hi) / 2, hi - lo
+
+
 def ground(obj, z=0.0):
     """Moves obj (children included) up or down so that its lowest point touches z."""
     bpy.context.view_layer.update()
@@ -337,6 +417,66 @@ def color(name, rgba, rough=0.5, metallic=0.0):
     p.inputs['Base Color'].default_value = rgba
     p.inputs['Roughness'].default_value, p.inputs['Metallic'].default_value = rough, metallic
     return m
+
+
+_PRESETS = {   # base colour, roughness, metallic, extra Principled inputs
+    'chrome': ((0.92, 0.92, 0.94, 1), 0.04, 1, {}),
+    'steel': ((0.62, 0.62, 0.64, 1), 0.25, 1, {'Anisotropic': 0.6}),
+    'gold': ((1.0, 0.77, 0.34, 1), 0.14, 1, {}),
+    'brass': ((0.86, 0.63, 0.36, 1), 0.22, 1, {}),
+    'copper': ((0.95, 0.55, 0.40, 1), 0.2, 1, {}),
+    'black_metal': ((0.03, 0.03, 0.03, 1), 0.35, 1, {}),
+    'glass': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
+    'frosted_glass': ((1, 1, 1, 1), 0.35, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
+    'gloss_plastic': ((0.8, 0.8, 0.8, 1), 0.15, 0, {}),
+    'matte_plastic': ((0.8, 0.8, 0.8, 1), 0.6, 0, {}),
+    'rubber': ((0.04, 0.04, 0.04, 1), 0.85, 0, {}),
+    'ceramic': ((0.95, 0.94, 0.92, 1), 0.08, 0, {'Coat Weight': 0.5}),
+    'clay': ((0.82, 0.81, 0.79, 1), 0.9, 0, {}),
+    'lacquer': ((0.8, 0.1, 0.1, 1), 0.3, 0, {'Coat Weight': 1.0, 'Coat Roughness': 0.03}),
+}
+
+
+def preset(kind, rgba=None, name=None, emission=0.0):
+    """A ready material: chrome, steel, gold, brass, copper, black_metal, glass, frosted_glass, gloss_plastic,
+    matte_plastic, rubber, ceramic, clay, lacquer; rgba overrides the colour; emission > 0 makes it glow in that colour."""
+    base, rough, metal, extra = _PRESETS[kind]
+    m = color(name or kind, rgba or base, rough=rough, metallic=metal)
+    p = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
+    for k, v in extra.items():
+        if k in p.inputs:
+            p.inputs[k].default_value = v
+    if emission:
+        p.inputs['Emission Color'].default_value, p.inputs['Emission Strength'].default_value = rgba or base, emission
+    return m
+
+
+def reveal(materials, front, axis=(1, 0, 0), soft=0.5, clay=(0.85, 0.84, 0.82, 1)):
+    """Look transform: each material shows a plain clay model where the world position along `axis` is beyond the
+    animated `front`, its own look behind it: key the returned socket ([(frame, position)]) to sweep model -> real
+    (or the reverse). soft = width of the blend in metres. Works with any material made of nodes."""
+    grp = bpy.data.node_groups.new('b3d_reveal', 'ShaderNodeTree')
+    grp.interface.new_socket(name='Fac', in_out='OUTPUT', socket_type='NodeSocketFloat')
+    n, l = grp.nodes, grp.links
+    geo, dot, val, sub, div, out = (n.new('ShaderNodeNewGeometry'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeValue'),
+                                    n.new('ShaderNodeMath'), n.new('ShaderNodeMath'), n.new('NodeGroupOutput'))
+    dot.operation, dot.inputs[1].default_value = 'DOT_PRODUCT', axis
+    sub.operation, div.operation, div.use_clamp, div.inputs[1].default_value = 'SUBTRACT', 'DIVIDE', True, soft
+    val.name, val.outputs[0].default_value = 'front', front
+    l.new(geo.outputs['Position'], dot.inputs[0])
+    l.new(val.outputs[0], sub.inputs[0]); l.new(dot.outputs['Value'], sub.inputs[1])
+    l.new(sub.outputs[0], div.inputs[0]); l.new(div.outputs[0], out.inputs['Fac'])
+    for m in materials:
+        mn, ml = m.node_tree.nodes, m.node_tree.links
+        o = next(x for x in mn if x.type == 'OUTPUT_MATERIAL')
+        own = o.inputs['Surface'].links[0].from_socket
+        c = mn.new('ShaderNodeBsdfPrincipled')
+        c.inputs['Base Color'].default_value, c.inputs['Roughness'].default_value = clay, 0.9
+        g, mix = mn.new('ShaderNodeGroup'), mn.new('ShaderNodeMixShader')
+        g.node_tree = grp
+        ml.new(g.outputs['Fac'], mix.inputs['Fac'])
+        ml.new(c.outputs[0], mix.inputs[1]); ml.new(own, mix.inputs[2]); ml.new(mix.outputs[0], o.inputs['Surface'])
+    return val.outputs[0]
 
 
 def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6), normal=0.5, res='2k', tint=None):
@@ -439,8 +579,10 @@ def bake(obj, size=1024, kind='COMBINED', samples=128, margin=8):
 
 
 # ---------------------------------------------------------------- light and camera
-def hdri(ident, strength=1.0, turn=0.0, res='2k'):
-    """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate."""
+def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None):
+    """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate.
+    background=(r, g, b): the camera sees that flat colour (a black void for products) while reflections and light
+    still come from the HDRI."""
     w = bpy.context.scene.world
     n, l = w.node_tree.nodes, w.node_tree.links
     bg = next(x for x in n if x.type == 'BACKGROUND')
@@ -452,7 +594,38 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k'):
     tint.inputs[7].default_value = (1, 1, 1, 1)
     l.new(env.outputs['Color'], tint.inputs[6]); l.new(tint.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = strength
+    if background is not None:
+        out = next(x for x in n if x.type == 'OUTPUT_WORLD')
+        flat, path, mix = n.new('ShaderNodeBackground'), n.new('ShaderNodeLightPath'), n.new('ShaderNodeMixShader')
+        flat.inputs['Color'].default_value = (*background[:3], 1)
+        l.new(path.outputs['Is Camera Ray'], mix.inputs['Fac'])
+        l.new(bg.outputs['Background'], mix.inputs[1]); l.new(flat.outputs['Background'], mix.inputs[2])
+        l.new(mix.outputs[0], out.inputs['Surface'])
     return bg.inputs['Strength'], tint.inputs[7]
+
+
+def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
+    """Lights placed and sized from the subject's bounding box, so the same call works on a watch or a house:
+    'studio' (key, fill, rim softboxes), 'strips' (two tall rim strips + a top strip: long highlights on metal and
+    glass), 'golden_hour' (low warm sun), 'daylight' (high neutral sun), 'night' (cool moonlight; add your own lamps).
+    Area powers grow with distance squared, so the light on the subject stays the same at any scale. Returns the lights."""
+    c, size = bounds(objs)
+    r = max(size.length / 2, 0.01)
+    d = 3 * r
+    P = lambda w: w * power * d * d   # watts for a given strength at the subject
+    at = tuple(c)
+    if kind == 'studio':
+        return [light('AREA', c + Vector((-0.8, -0.9, 0.9)) * d, energy=P(25), size=2 * r, color=warm, target=at),
+                light('AREA', c + Vector((1.0, -0.8, 0.2)) * d, energy=P(7), size=3 * r, target=at),
+                light('AREA', c + Vector((0.6, 1.0, 0.8)) * d, energy=P(30), size=r, target=at)]
+    if kind == 'strips':
+        return [light('AREA', c + Vector((-1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
+                light('AREA', c + Vector((1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
+                light('AREA', c + Vector((0, 0.2, 1.1)) * d, energy=P(20), size=3 * r, size_y=0.15 * r, target=at),
+                light('AREA', c + Vector((0, -1.2, 0.3)) * d, energy=P(4), size=2 * r, target=at)]
+    sun = {'golden_hour': ((82, 0, 215), 3.5, (1.0, 0.62, 0.36)), 'daylight': ((40, 0, 150), 4.0, (1.0, 0.97, 0.92)),
+           'night': ((60, 0, 120), 0.25, (0.55, 0.65, 1.0))}[kind]
+    return [light('SUN', rotation=sun[0], energy=sun[1] * power, color=sun[2])]
 
 
 def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None,
@@ -479,6 +652,16 @@ def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 
     if target:
         o.constraints.new('TRACK_TO').target = empty('aim_' + d.name, target)
     return o
+
+
+def frame(objs, direction=(0, -1, 0.25), lens=50.0, fill=0.8, aspect=16 / 9):
+    """(location, target) of a camera that sees objs from `direction` and makes them fill `fill` of the frame, for
+    any object size; feed it to camera(path=[(1, location)], target=[(1, target)], lens=lens)."""
+    c, size = bounds(objs)
+    half = math.atan(18 / lens)                       # 36 mm sensor, horizontal half angle
+    half = min(half, math.atan(math.tan(half) / aspect))
+    dist = (size.length / 2) / (fill * math.tan(half))
+    return tuple(c + Vector(direction).normalized() * dist), tuple(c)
 
 
 def camera(path, target, lens=24.0, shift_y=0.0, focus=None, fstop=4.0):

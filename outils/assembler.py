@@ -1,7 +1,7 @@
 """Turns a job's rendered frames into what a site uses, plus planche.jpg (contact sheet to check) and manifest.json.
   images : <out>/<width>/i000.webp ... for each width (a scroll scene)
-  video  : <out>/desktop.mp4 (+ mobile.mp4, a 9:16 centre crop), poster.webp (+ poster-mobile.webp): a full-screen hero
-  boucle : <out>/boucle.mp4 + poster.webp: a short silent loop for a section
+  video  : <out>/desktop.mp4 + .webm (+ mobile.mp4 + .webm, a 9:16 centre crop), poster.webp (+ poster-mobile.webp)
+  boucle : <out>/boucle.mp4 + boucle.webm + poster.webp: a short silent loop
   glb    : <out>/<name>.glb exported by the scene, with planche.jpg of its preview frames
 Frames rendered at `fps_rendu` are motion-interpolated to `fps` after scaling (slow moves stay smooth for half the renders).
 Bitrate caps (kbit/s) keep the weight of the boutique's hero: 1920 px 1800, 608 x 1080 640.
@@ -27,12 +27,19 @@ if rapports:   # what the machines measured: seconds per frame, notes and extens
                               extensions={k: v for r in rapports for k, v in r['extensions'].items()})
 
 
-def ffmpeg(video, filtre, crf, maxrate):
+def ffmpeg(nom, filtre, crf, maxrate):
+    """<nom>.mp4 (H.264, plays everywhere) and <nom>.webm (VP9, lighter: GoMore serves both, WebM first): scaling and
+    interpolation run once into a lossless file, then both encodes read it."""
     fps_in, fps = job.get('fps_rendu', 12), job.get('fps', 24)
     interp = f',minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1' if fps > fps_in else ''
-    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(fps_in), '-pattern_type', 'glob', '-i', str(src / 'f*.webp'),
-                    '-vf', filtre + interp + ',format=yuv420p', '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf),
-                    '-maxrate', f'{maxrate}k', '-bufsize', f'{2 * maxrate}k', '-movflags', '+faststart', str(out / video)], check=True)
+    tmp, run = out / f'.{nom}.mkv', lambda *a: subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *a], check=True)
+    run('-framerate', str(fps_in), '-pattern_type', 'glob', '-i', str(src / 'f*.webp'), '-vf', filtre + interp + ',format=yuv420p',
+        '-c:v', 'libx264', '-qp', '0', '-preset', 'ultrafast', str(tmp))
+    cap = ['-maxrate', f'{maxrate}k', '-bufsize', f'{2 * maxrate}k']
+    run('-i', str(tmp), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), *cap, '-movflags', '+faststart', str(out / f'{nom}.mp4'))
+    run('-i', str(tmp), '-an', '-c:v', 'libvpx-vp9', '-crf', str(crf + 8), '-b:v', f'{maxrate}k', '-row-mt', '1', '-deadline', 'good',
+        '-cpu-used', '4', str(out / f'{nom}.webm'))
+    tmp.unlink()
     return round(len(frames) / fps_in, 1)
 
 
@@ -74,18 +81,18 @@ elif sortie == 'images':
             im.save(d / f'i{i:03d}.webp', 'WEBP', quality=qualite, method=6)
     manifeste.update(jeux=[l for l, _ in jeux], nommage='<largeur>/i000.webp')
 elif sortie == 'video':
-    manifeste['duree_s'] = ffmpeg('desktop.mp4', f'scale={job.get("largeur", 1920)}:-2:flags=lanczos', job.get('crf', 25), job.get('maxrate', 1800))
+    manifeste['duree_s'] = ffmpeg('desktop', f'scale={job.get("largeur", 1920)}:-2:flags=lanczos', job.get('crf', 25), job.get('maxrate', 1800))
     poster('poster.webp')
-    manifeste.update(video='desktop.mp4', poster='poster.webp')
+    manifeste.update(video='desktop.mp4', video_webm='desktop.webm', poster='poster.webp')
     if job.get('mobile', True):
-        ffmpeg('mobile.mp4', 'crop=trunc(ih*9/16/2)*2:ih,scale=608:1080:flags=lanczos', job.get('crf_mobile', 27), job.get('maxrate_mobile', 640))
+        ffmpeg('mobile', 'crop=trunc(ih*9/16/2)*2:ih,scale=608:1080:flags=lanczos', job.get('crf_mobile', 27), job.get('maxrate_mobile', 640))
         poster('poster-mobile.webp', crop=True)
-        manifeste.update(video_mobile='mobile.mp4', poster_mobile='poster-mobile.webp')
+        manifeste.update(video_mobile='mobile.mp4', video_mobile_webm='mobile.webm', poster_mobile='poster-mobile.webp')
 else:
-    manifeste['duree_s'] = ffmpeg('boucle.mp4', f'scale={job.get("largeur", 1080)}:-2:flags=lanczos', job.get('crf', 26), job.get('maxrate', 1200))
+    manifeste['duree_s'] = ffmpeg('boucle', f'scale={job.get("largeur", 1080)}:-2:flags=lanczos', job.get('crf', 26), job.get('maxrate', 1200))
     poster('poster.webp')
-    manifeste.update(video='boucle.mp4', poster='poster.webp')
-manifeste['poids_mo'] = {p.name: round(p.stat().st_size / 1e6, 2) for p in sorted(out.glob('*.mp4'))} or \
+    manifeste.update(video='boucle.mp4', video_webm='boucle.webm', poster='poster.webp')
+manifeste['poids_mo'] = {p.name: round(p.stat().st_size / 1e6, 2) for p in sorted([*out.glob('*.mp4'), *out.glob('*.webm')])} or \
     {d.name: round(sum(f.stat().st_size for f in d.iterdir()) / 1e6, 1) for d in sorted(out.iterdir()) if d.is_dir()}
 (out / 'manifest.json').write_text(json.dumps(manifeste, ensure_ascii=False, indent=1), encoding='utf-8')
 print(json.dumps(manifeste, ensure_ascii=False))
