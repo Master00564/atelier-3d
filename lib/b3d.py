@@ -468,13 +468,15 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     dist.inputs['Density'].default_value, dist.inputs['Seed'].default_value = density, seed
     info.inputs['Object'].default_value, info.inputs['As Instance'].default_value = source, True
     rot.data_type, size.data_type = 'FLOAT_VECTOR', 'FLOAT'
-    rot.inputs['Max'].default_value = (0, 0, 2 * math.pi)            # vector Max (first 'Max' socket is the vector one)
-    size.inputs[2].default_value, size.inputs[3].default_value = scale   # float Min, Max
+    sock = lambda node, name, kind: next(i for i in node.inputs if i.name == name and i.type == kind)   # by name and type: 5.x reordered them
+    sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
+    sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale
     l.new(gi.outputs['Geometry'], dist.inputs['Mesh'])
     l.new(dist.outputs['Points'], inst.inputs['Points'])
     l.new(info.outputs['Geometry'], inst.inputs['Instance'])
-    l.new(rot.outputs[0], inst.inputs['Rotation'])
-    l.new(size.outputs[1], inst.inputs['Scale'])
+    out_of = lambda node, kind: next(o for o in node.outputs if o.type == kind and o.enabled)
+    l.new(out_of(rot, 'VECTOR'), inst.inputs['Rotation'])
+    l.new(out_of(size, 'VALUE'), inst.inputs['Scale'])
     if align:
         l.new(dist.outputs['Rotation'], inst.inputs['Rotation'])
     l.new(gi.outputs['Geometry'], join.inputs['Geometry'])
