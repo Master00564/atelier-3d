@@ -7,10 +7,12 @@ emissive windows keyed on, frame() and a slow eased push-in. Any building made o
     python rendre.py exemple_transformation.py <dest> --sortie video
 """
 import os
+import random
 import sys
 
 sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__file__))))
 import b3d  # noqa: E402
+import bpy  # noqa: E402
 
 N = 144
 s = b3d.Scene(frames=N, exposure=-0.2, look='Medium High Contrast')
@@ -20,7 +22,7 @@ stucco = b3d.pbr('white_stucco', scale=0.5)[0]
 concrete = b3d.pbr('brushed_concrete_04', scale=0.4)[0]
 oak = b3d.pbr('oak_veneer_01', scale=0.6)[0]
 pavers = b3d.pbr('stone_pavers', scale=0.35)[0]
-grass = b3d.pbr('leafy_grass', scale=0.5)[0]
+grass = b3d.pbr('leafy_grass', scale=0.5, tint=(1.3, 0.7))[0]   # greener, darker than the raw scan
 glass = b3d.preset('glass', name='window')
 water = b3d.preset('glass', rgba=(0.55, 0.85, 0.9, 1), name='water')
 warm = b3d.preset('matte_plastic', rgba=(0.05, 0.04, 0.035, 1), name='interior')   # dark room, lit later
@@ -55,14 +57,24 @@ sweep_g = b3d.reveal([grass], front=-16, axis=(1, 0.3, 0), soft=3.0, clay=(0.02,
 b3d.key(sweep_b, 'default_value', [(1, -16), (64, -16), (104, 18)])
 b3d.key(sweep_g, 'default_value', [(1, -16), (64, -16), (104, 18), (120, 260)])   # then the whole ground, far out
 s.lines(color=(0.78, 0.88, 1.0), thickness=1.4, alpha=[(1, 1.0), (64, 1.0), (100, 0.0)])
-b3d.key(glow_in, 'default_value', [(1, 0.0), (104, 0.0), (128, 2.5)])
+b3d.key(glow_in, 'default_value', [(1, 0.0), (104, 0.0), (128, 1.5)])
+
+# ---------------------------------------------------------------- planting: one import per species, linked copies around
+random.seed(4)
+tree, shrub = b3d.model('island_tree_01', (14, 10, 0)), b3d.model('shrub_03', (-12, 8, 0))
+spots = [(x, y) for x, y in ((random.uniform(-30, 30), random.uniform(-6, 34)) for _ in range(40))
+         if abs(x) > 13 or y > 9][:14]
+for k, (x, y) in enumerate(spots):
+    b3d.instance(tree if k % 3 else shrub, (x, y, 0), turn=random.uniform(0, 360), scale=random.uniform(0.8, 1.2))
+for obj in [o for o in bpy.data.objects if o.parent is None and o.name.startswith('model_')]:   # originals and copies
+    b3d.appear(obj, 104, length=20, mode='grow')                      # the garden grows in with the real look
 
 # ---------------------------------------------------------------- light and camera
 strength, _ = b3d.hdri('qwantani_sunset_puresky', strength=1.0, turn=200)
 b3d.key(strength, 'default_value', [(1, 0.35), (64, 0.35), (110, 1.0)])
 b3d.rig('golden_hour', [p for p, _ in parts], power=1.0)
 start, aim = b3d.frame([p for p, _ in parts], direction=(-0.6, -1, 0.5), lens=35, fill=0.8)      # high enough to see the sunset sky
-end, _ = b3d.frame([p for p, _ in parts], direction=(-0.5, -1, 0.4), lens=35, fill=0.92)
+end, _ = b3d.frame([p for p, _ in parts], direction=(-0.5, -1, 0.28), lens=35, fill=0.92)   # lower: the evening sky shows
 b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim)], lens=35)
 s.glow(strength=0.25, threshold=1.2)
 s.render()

@@ -371,6 +371,22 @@ def model(ident, location, turn=0.0, res='1k'):
     return root
 
 
+def instance(root, location, turn=0.0, scale=1.0):
+    """A linked copy of root and its children (the meshes are shared: memory and render cost of one): scatter trees,
+    chairs, lamps, columns from one model() import."""
+    def dup(o, parent):
+        c = o.copy()
+        bpy.context.scene.collection.objects.link(c)
+        c.parent = parent
+        for ch in o.children:
+            dup(ch, c)
+        return c
+    r = dup(root, None)
+    r.location, r.scale = location, (scale, scale, scale)
+    r.rotation_euler.z = math.radians(turn)
+    return r
+
+
 def bounds(objs):
     """(centre, size) of the world bounding box of objs and their children (meshes, curves, text)."""
     bpy.context.view_layer.update()
