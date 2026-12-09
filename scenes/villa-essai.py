@@ -20,7 +20,7 @@ sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__f
 import b3d  # noqa: E402
 
 N = 144
-s = b3d.Scene(frames=N, exposure=0.0, look='Medium High Contrast')
+s = b3d.Scene(frames=N, exposure=1.0, look='Medium High Contrast')   # dusk: the sky lights everything softly
 random.seed(4)
 SHORE = -20.0                                             # the plateau ends here, the sea starts below (metres)
 
@@ -37,7 +37,8 @@ frame_mat = b3d.preset('black_metal', rgba=(0.035, 0.03, 0.025, 1), name='frames
 glass = b3d.preset('window', name='window_glass')
 tiles = b3d.preset('ceramic', rgba=(0.55, 0.78, 0.8, 1), name='pool_tiles')
 water = b3d.preset('glass', rgba=(0.6, 0.85, 0.88, 1), name='pool_water')
-sea = b3d.preset('glass', rgba=(0.12, 0.32, 0.38, 1), name='sea')
+sea = b3d.preset('glass', rgba=(0.3, 0.62, 0.62, 1), name='sea')
+sand = b3d.pbr('aerial_beach_01', scale=0.05)[0]
 sea_far = b3d.preset('gloss_plastic', rgba=(0.012, 0.04, 0.05, 1), name='sea_far')
 for m in (water, sea, sea_far):
     next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['IOR'].default_value = 1.33
@@ -45,15 +46,17 @@ b3d.wear([stucco, concrete, stone], breakup=0.25, grime=0.5)   # weathered corne
 b3d.wear([teak, oak_floor, cliff], breakup=0.2)
 
 # ---------------------------------------------------------------- site: a lawn plateau on the shore, cliff, sea to the horizon
-plateau = b3d.box('lawn', (0, SHORE + 85, -0.05), (240, 170, 0.1), lawn)
-cliff_wall = b3d.box('cliff', (0, SHORE + 84.6, -1.75), (240.5, 170, 3.3), cliff)
-hills = b3d.terrain('hills', (0, 140, -0.3), size=(240, 260), height=35, mat=meadow, rise=70, seed=2)   # starts under the lawn behind the house
+plateau = b3d.box('lawn', (40, SHORE + 85, -0.05), (160, 170, 0.1), lawn)          # a headland: sea in front and on the left
+cliff_wall = b3d.box('cliff', (40, SHORE + 84.6, -1.75), (160.5, 170, 3.3), cliff)
+hills = b3d.terrain('hills', (60, 150, -0.3), size=(140, 240), height=35, mat=meadow, rise=70, seed=2)   # right and behind only: the sun sets over open sea
 sea_obj = b3d.ocean(size=400, z=-3.4, frames=N, waves=0.5, mat=sea)
-sea_obj.location = (0, SHORE - 180, -3.4)                            # centred sheet in front of the shore
+sea_obj.location = (-60, -60, -3.4)                                  # covers the front and the bay on the left
+seabed = b3d.box('seabed', (-60, -60, -9.0), (400, 400, 0.2), sand)  # sand under clear water reads turquoise
 far_obj = b3d.disc('sea_far', (0, 0, -4.0), 5000.0, 0.02, sea_far, segments=64)   # flat water to the horizon
-rock = b3d.model('rock_09', (0, 0, -60))
-rocks = [b3d.instance(rock, (x, SHORE - random.uniform(0.3, 2.5), -3.2), turn=random.uniform(0, 360), scale=random.uniform(4.0, 8.0))
-         for x in [-60 + 2.4 * k for k in range(51)]]                    # boulders hide the foot of the cliff
+rock = b3d.model('boulder_01', (0, 0, -60))
+shore = [(x, SHORE - random.uniform(0.3, 2.0)) for x in [-40 + 2.2 * k for k in range(46)]]
+shore += [(-40 - random.uniform(0.3, 2.0), y) for y in [SHORE + 2.2 * k for k in range(1, 37)]]
+rocks = [b3d.instance(rock, (x, y, -3.4), turn=random.uniform(0, 360), scale=random.uniform(1.2, 2.2)) for x, y in shore]   # boulders hide the foot of the cliff
 dock = [b3d.box('dock', (10, SHORE - 14, -2.55), (2.6, 20, 0.18), teak)]
 dock += [b3d.box('post', (10 + sx * 1.15, SHORE - 5.5 - 4 * k, -3.2), (0.2, 0.2, 1.3), teak) for k in range(5) for sx in (-1, 1)]
 stairs = [b3d.box(f'stair{k}', (10, SHORE + 0.15 - 0.3 * k, -0.085 - 0.17 * k), (1.8, 0.3, 0.17), stone) for k in range(15)]
@@ -100,13 +103,13 @@ for obj, fr in parts:   # ground parts show their flat footprint first (the plan
 tree = b3d.model('jacaranda_tree', (0, 0, -60))                          # 312 k triangles, shared by every copy
 s.note('tree_size_m', [round(v, 1) for v in b3d.bounds([tree])[1]])
 tree_spots = []
-while len(tree_spots) < 14:                                              # around the house, off the terrace, the stairs and each other
-    x, y, sc = random.uniform(-45, 45), random.uniform(SHORE + 5, 12), random.uniform(0.7, 1.1)
-    if not (abs(x) < 16 and -11 < y < 8) and not (abs(x - 10) < 5 and y < -9) and all((x - a) ** 2 + (y - b) ** 2 > 64 for (a, b), _ in tree_spots):
+while len(tree_spots) < 18:                                              # around the house, off the terrace, the stairs and each other
+    x, y, sc = random.uniform(-36, 45), random.uniform(SHORE + 4, 14), random.uniform(0.3, 0.45)   # 6 to 9 m tall
+    if not (abs(x) < 16 and -11 < y < 8) and not (abs(x - 10) < 4 and y < -9) and all((x - a) ** 2 + (y - b) ** 2 > 36 for (a, b), _ in tree_spots):
         tree_spots.append(((x, y), sc))
 trees = [b3d.instance(tree, (x, y, 0), turn=random.uniform(0, 360), scale=sc) for (x, y), sc in tree_spots]
-forest = b3d.scatter(hills, tree, density=0.0, scale=(0.6, 1.2), seed=5)
-b3d.key(forest, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.006)])   # ~60 000 m2 x 0.006 = ~370 trees, after the lines are off
+forest = b3d.scatter(hills, tree, density=0.0, scale=(0.3, 0.55), seed=5)
+b3d.key(forest, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.02)])    # ~34 000 m2 x 0.02 = ~680 trees, after the lines are off
 for o in (tree, *tree.children_recursive, rock, *rock.children_recursive):
     o.hide_render = True                                                 # sources out of shot; their copies render
 for obj in trees:
@@ -115,23 +118,23 @@ for obj in rocks:
     b3d.appear(obj, 60, length=2, mode='pop')
 s.note('rock_size_m', [round(v, 1) for v in b3d.bounds([rocks[0]])[1]])
 
-site = b3d.marks(circles=[((x, y), 4.5 * sc) for (x, y), sc in tree_spots],
-                 lines=[[(-120, SHORE), (120, SHORE)], [(-120, SHORE - 2.5), (120, SHORE - 2.5)],
+site = b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots],   # crown ~ 24 m x scale
+                 lines=[[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
                         [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]])
 b3d.key(site, 'default_value', [(1, 3.0), (60, 3.0), (96, 0.0)])
 
 # ---------------------------------------------------------------- model -> real, void -> sunset, lines fading out
 built = [stone, stucco, teak, oak_floor, concrete, frame_mat, glass, water, tiles]
 sweeps = [b3d.reveal(built, front=-40, axis=(1, 0.35, 0), soft=4.0),
-          b3d.reveal([lawn, meadow, cliff, sea, sea_far], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
+          b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
 for sw in sweeps:   # slow across the house, then fast to the far end of the site
     b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240)])
-b3d.hdri('cape_hill', strength=1.0, sun_toward=(-0.15, 1.0))           # mountains, low sun placed in frame top left
+b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(-0.14, 1.0))  # sunset over the sea, sun placed in frame top left
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
-ground = [sea_obj, far_obj, plateau, cliff_wall, hills]
+ground = [sea_obj, far_obj, plateau, cliff_wall, hills, seabed]
 s.lines(color=(0.78, 0.88, 1.0), thickness=1.3, alpha=[(1, 1.0), (60, 1.0), (84, 0.0)], exclude=ground)
-for o in (sea_obj, far_obj):
+for o in (sea_obj, far_obj, seabed):
     b3d.key(o, 'hide_render', [(1, True), (59, True), (60, False)], interp='CONSTANT')
 
 # ---------------------------------------------------------------- life: furniture, pots, lamps, pool light
@@ -146,6 +149,13 @@ lamps = [b3d.light('AREA', (x, 3.0, 3.6), (0, 0, 0), energy=0, size=1.6, kelvin=
 lamps += [b3d.light('AREA', (x, 3.0, 6.9), (0, 0, 0), energy=0, size=1.6, kelvin=2700) for x in (-0.5, 4.5)]
 for lp in lamps:
     b3d.key(lp.data, 'energy', [(1, 0), (104, 0), (128, 220)])
+garden = [(x, -8.8, 0.5) for x in (-12, -9, -3, 0, 3, 6, 12)]          # terrace front edge (terrace top z = 0.5, y from -9)
+garden += [(10 + sx, SHORE + 0.15 - 0.3 * k, -0.17 * k) for k in (0, 4, 8, 12) for sx in (-1.1, 1.1)]   # on stair k (top z = -0.17 k)
+bollard = b3d.preset('ceramic', rgba=(1.0, 0.72, 0.42, 1), name='bollard', emission=4.0)
+for k, (x, y, z) in enumerate(garden):                                  # small warm lights along the paths, as at dusk
+    b3d.appear(b3d.box('bollard', (x, y, z + 0.2), (0.1, 0.1, 0.4), bollard), 104 + k % 6, length=6, mode='grow')
+    lp = b3d.light('POINT', (x, y, z + 0.45), energy=0, size=0.05, kelvin=2700)
+    b3d.key(lp.data, 'energy', [(1, 0), (104, 0), (124, 25)])
 pool_light = b3d.light('AREA', (8.5, -4.5, 0.1), (180, 0, 0), energy=0, size=6.5, size_y=3.0, color=(0.45, 0.9, 1.0))   # faces up
 b3d.key(pool_light.data, 'energy', [(1, 0), (104, 0), (128, 400)])
 
@@ -156,5 +166,5 @@ end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.34), lens=24, fill=0.5)   # 
 b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=24, shift_y=0.06)   # the sun 4 deg up shows
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
-s.glow(strength=0.3, threshold=1.0)
+s.glow(strength=0.25, threshold=1.5)
 s.render()

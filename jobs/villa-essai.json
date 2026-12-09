@@ -1,16 +1,16 @@
 {
  "scene": "scenes/villa-essai.py",
  "nb_images": 144,
- "images": "1,40,80,104,124,144",
+ "images": "1,80,104,124,144",
  "sortie": "images",
  "largeur": 640,
  "format": 1.7777777777777777,
  "qualite": "essai",
  "echantillons": 1,
  "guidage": false,
- "lots": 6,
+ "lots": 5,
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796783320.301"
+ "envoye": "1796783678.307"
 }
