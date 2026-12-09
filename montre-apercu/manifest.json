@@ -1,6 +1,6 @@
 {
  "job": "montre-apercu",
- "envoye": "1796781947.619",
+ "envoye": "1796782391.738",
  "sortie": "images",
  "images_rendues": 2,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 2,
-  "s_par_image_median": 65.3,
-  "s_par_image_max": 65.3,
+  "s_par_image_median": 66.3,
+  "s_par_image_max": 66.3,
   "notes": {
    "glow_inputs": [
     "Image",
