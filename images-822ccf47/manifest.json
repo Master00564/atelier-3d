@@ -1,0 +1,36 @@
+{
+ "job": "images-822ccf47",
+ "envoye": "1796821375.502",
+ "sortie": "images",
+ "images_rendues": 1,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - High Contrast",
+  "size": "640x360",
+  "samples": 1,
+  "machines": 1,
+  "s_par_image_median": 3.7,
+  "s_par_image_max": 3.7,
+  "notes": {
+   "size_m": [
+    0.78,
+    0.79,
+    1.04
+   ]
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001"
+ ],
+ "jeux": [
+  1600,
+  960
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.0,
+  "960": 0.0
+ }
+}
