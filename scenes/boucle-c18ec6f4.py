@@ -103,4 +103,4 @@ b3d.camera(path=[(1 - N // 4, far), (1 + N // 4, loc), (1 + 3 * N // 4, far), (1
 s.note('size_m', [round(v, 3) for v in size])
 s.glow(strength=0.1, threshold=1.0)                        # more bloom burns the case edge into a halo (09/12)
 s.motion_blur(0.5)
-s.render()
+s.render(bounces={'transmission': 12, 'glossy': 6})   # light through the crystal and back off the gold, without milk
