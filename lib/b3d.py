@@ -589,7 +589,7 @@ _PRESETS = {   # base colour, roughness, metallic, extra Principled inputs
     'aluminium': ((0.913, 0.922, 0.924, 1), 0.3, 1, {}),
     'black_metal': ((0.03, 0.03, 0.03, 1), 0.35, 1, {}),
     'glass': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
-    'window': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5, 'Thin Wall': 1.0}),   # panes: cleaner, faster
+    'window': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5, 'Thin Wall': True}),   # panes: cleaner, faster
     'frosted_glass': ((1, 1, 1, 1), 0.35, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
     'gloss_plastic': ((0.8, 0.8, 0.8, 1), 0.15, 0, {}),
     'matte_plastic': ((0.8, 0.8, 0.8, 1), 0.6, 0, {}),
