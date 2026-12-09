@@ -1,6 +1,6 @@
 {
  "job": "montre-apercu",
- "envoye": "1796782904.638",
+ "envoye": "1796783135.798",
  "sortie": "images",
  "images_rendues": 2,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 2,
-  "s_par_image_median": 34.3,
-  "s_par_image_max": 34.3,
+  "s_par_image_median": 73.1,
+  "s_par_image_max": 73.1,
   "notes": {
    "parts": [
     "pocket_watch_button",
