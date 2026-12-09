@@ -1,6 +1,6 @@
 {
  "job": "dbg-c",
- "envoye": "1796824651.932",
+ "envoye": "1796825186.096",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "640x360",
   "samples": 16,
   "machines": 1,
-  "s_par_image_median": 26.2,
-  "s_par_image_max": 26.2,
+  "s_par_image_median": 16.5,
+  "s_par_image_max": 16.5,
   "notes": {
    "plan": {
     "image": "plan-0c29757005.png",
@@ -99,6 +99,6 @@
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
   "1600": 0.1,
-  "960": 0.1
+  "960": 0.0
  }
 }
