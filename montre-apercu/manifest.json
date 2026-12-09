@@ -1,6 +1,6 @@
 {
  "job": "montre-apercu",
- "envoye": "1796783365.945",
+ "envoye": "1796783684.110",
  "sortie": "images",
  "images_rendues": 3,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 3,
-  "s_par_image_median": 55.1,
-  "s_par_image_max": 78.0,
+  "s_par_image_median": 53.4,
+  "s_par_image_max": 55.2,
   "notes": {
    "crystal_radius_vs_case": 0.85,
    "parts": [
@@ -35,6 +35,6 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1280": 0.0
+  "1280": 0.1
  }
 }
