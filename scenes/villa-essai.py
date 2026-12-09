@@ -101,7 +101,7 @@ for obj, fr in parts:   # ground parts show their flat footprint first (the plan
     b3d.appear(obj, fr, length=14, mode='grow', hide=c.z - size.z / 2 > 1.0 or c.z < -1.0, children=False)
 
 # ---------------------------------------------------------------- gardens (their circles are on the plan from frame 1)
-tree = b3d.model('jacaranda_tree', (0, 0, -60))                          # 312 k triangles, shared by every copy
+tree = b3d.model('jacaranda_tree', (0, 0, -60))                          # 3.9 M triangles, shared by every copy
 s.note('tree_size_m', [round(v, 1) for v in b3d.bounds([tree])[1]])
 tree_spots = []
 while len(tree_spots) < 18:                                              # around the house, off the terrace, the stairs and each other
@@ -111,12 +111,10 @@ while len(tree_spots) < 18:                                              # aroun
 trees = [b3d.instance(tree, (x, y, 0), turn=random.uniform(0, 360), scale=sc) for (x, y), sc in tree_spots]
 forest = b3d.scatter(hills, tree, density=0.0, scale=(0.3, 0.55), seed=5)
 b3d.key(forest, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.02)])    # ~34 000 m2 x 0.02 = ~680 trees, after the lines are off
-shrubs = [b3d.model(i, (0, 0, -60)) for i in ('shrub_02', 'shrub_04')]
-s.note('shrub_sizes_m', [[round(v, 1) for v in b3d.bounds([sh])[1]] for sh in shrubs])
-for k, sh in enumerate(shrubs):                                          # a dense garden, kept off the terrace, the stairs and the dock
-    cover = b3d.scatter(plateau, sh, density=0.0, scale=(1.0, 1.8), seed=11 + k, within=((0, 0), 45), avoid=[terrace, *stairs, *dock], margin=1.2)
-    b3d.key(cover, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.04)])  # ~5 000 m2 x 0.04 = ~200 of each
-for o in (tree, *tree.children_recursive, rock, *rock.children_recursive, *[x for sh in shrubs for x in (sh, *sh.children_recursive)]):
+shrub = b3d.model('shrub_02', (0, 0, -60))                              # four shrubs of 1.2 to 1.7 m side by side: picked at random
+cover = b3d.scatter(plateau, shrub, density=0.0, scale=(1.0, 1.6), seed=11, within=((0, 0), 45), avoid=[terrace, *stairs, *dock], margin=1.2)
+b3d.key(cover, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.08)])      # ~5 000 m2 x 0.08 = ~400 shrubs, off the terrace and paths
+for o in (tree, *tree.children_recursive, rock, *rock.children_recursive, shrub, *shrub.children_recursive):
     o.hide_render = True                                                 # sources out of shot; their copies render
 for obj in trees:
     b3d.appear(obj, random.randint(96, 112), length=16, mode='grow')

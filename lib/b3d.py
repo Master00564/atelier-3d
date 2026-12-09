@@ -209,7 +209,7 @@ class Scene:
                 col.objects.link(o)
             lineset.select_by_collection, lineset.collection, lineset.collection_negation = True, col, 'EXCLUSIVE'
         ls = lineset.linestyle
-        ls.color, ls.thickness = color[:3], thickness
+        ls.color, ls.thickness = color[:3], thickness * self.width / 1920   # same weight at 640, 1080 or 1920 px
         if alpha:
             key(ls, 'alpha', alpha)
         self._lines = ls
@@ -238,6 +238,9 @@ class Scene:
             c.use_animated_seed = True   # noise changes every frame: no fixed pattern for the denoiser to smear
             c.use_guiding = os.environ.get('B3D_GUIDING', '0') == '1'   # path guiding (CPU only), on with --qualite max
             c.sample_clamp_indirect, c.blur_glossy = 10.0, 0.5             # fireflies: clamp bright bounces, soften glossy paths
+            c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 8, 3, 3, 6   # manual: enough for animation
+            c.caustics_reflective = c.caustics_refractive = False           # caustics: noise for little gain
+            r.use_persistent_data = True                                    # keep the scene between the frames of one lot
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:
@@ -448,44 +451,67 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
     return root
 
 
+def _variants(source):
+    """The meshes scatter() copies: a mesh as is; a model's parts merged into one when they overlap (trunk + leaves),
+    one mesh per variant when they stand apart (Poly Haven packs: shrub_02 holds four shrubs side by side).
+    Each comes back with its origin at its own foot centre, parked out of shot."""
+    if source.type == 'MESH':
+        return [source]
+    meshes = [o for o in source.children_recursive if o.type == 'MESH']
+    boxes = [bounds([o]) for o in meshes]
+    groups = []
+    for i, (c, sz) in enumerate(boxes):                # variants = groups of boxes that overlap in plan
+        hit = [gr for gr in groups if any(abs(c.x - boxes[j][0].x) * 2 < sz.x + boxes[j][1].x and
+                                          abs(c.y - boxes[j][0].y) * 2 < sz.y + boxes[j][1].y for j in gr)]
+        merged_group = [i] + [j for gr in hit for j in gr]
+        groups = [gr for gr in groups if gr not in hit] + [merged_group]
+    out = []
+    for k, gr in enumerate(groups):
+        copies = []
+        for j in gr:
+            c = meshes[j].copy(); c.data = meshes[j].data.copy(); c.parent = None
+            bpy.context.scene.collection.objects.link(c)
+            c.matrix_world = meshes[j].matrix_world.copy()
+            copies.append(c)
+        if len(copies) > 1:
+            with bpy.context.temp_override(active_object=copies[0], selected_editable_objects=copies, selected_objects=copies):
+                bpy.ops.object.join()
+        v = copies[0]
+        v.data.transform(v.matrix_world)
+        lo = [min(p.co[i] for p in v.data.vertices) for i in range(3)]
+        hi = [max(p.co[i] for p in v.data.vertices) for i in range(3)]
+        v.data.transform(Matrix.Translation(Vector(((lo[0] + hi[0]) / -2, (lo[1] + hi[1]) / -2, -lo[2]))))
+        v.matrix_world = Matrix.Translation((0, 0, -500))    # instances ignore its place; out of every shot
+        v.name = f'{source.name}_{k}'
+        out.append(v)
+    return out
+
+
 def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None, avoid=(), margin=1.0):
-    """Scatters instances of `source` (a mesh, or a whole model() such as a tree: merged into one) over `surface`:
-    density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
-    cheap but not free: the report gives the seeded area (instances = area x density); past ~150 000 instances a
-    16 GB machine runs short. On frames where s.lines() shows, the copies are off (Freestyle cannot hold them): let the
-    lines fade before the cover grows. within=((x, y), radius): only that far from a point (near the house, near the camera);
-    avoid=[objects]: nothing closer than `margin` metres to them (the house, a terrace, paths, a dock).
-    The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
+    """Scatters copies of `source` over `surface`: a mesh, or a whole model() (overlapping parts merged, separate
+    variants picked at random per point). Density per square metre on the faces that look up (not sides nor
+    undersides), random turn and size. Copies share their geometry and take the surface's visibility; the report gives
+    the seeded area (copies = area x density); past ~150 000 a 16 GB machine runs short. On frames where s.lines()
+    shows, the copies are off (Freestyle cannot hold them): let the lines fade before the cover grows.
+    within=((x, y), radius): only that far from a point; avoid=[objects]: nothing closer than `margin` metres to them
+    (the house, a terrace, paths, a dock). Returns the density socket (key it to grow)."""
+    bpy.context.view_layer.update()              # fresh matrices whatever was moved before
+    variants = _variants(source)
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
     g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
     g.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
     n, l = g.nodes, g.links
-    gi, go = n.new('NodeGroupInput'), n.new('NodeGroupOutput')
-    dist, inst, info = n.new('GeometryNodeDistributePointsOnFaces'), n.new('GeometryNodeInstanceOnPoints'), n.new('GeometryNodeObjectInfo')
-    rot, size, join = n.new('FunctionNodeRandomValue'), n.new('FunctionNodeRandomValue'), n.new('GeometryNodeJoinGeometry')
-    dist.inputs['Density'].default_value, dist.inputs['Seed'].default_value = density, seed
-    info.inputs['Object'].default_value, info.inputs['As Instance'].default_value = source, True
-    rot.data_type, size.data_type = 'FLOAT_VECTOR', 'FLOAT'
     sock = lambda node, name, kind: next(i for i in node.inputs if i.name == name and i.type == kind)   # by name and type: 5.x reordered them
-    bpy.context.view_layer.update()              # fresh matrices whatever was moved before
-    if source.type != 'MESH':                    # a model (empty + meshes): one merged copy, origin at its foot
-        meshes = [o for o in source.children_recursive if o.type == 'MESH']
-        copies = []
-        for o in meshes:
-            c = o.copy(); c.data = o.data.copy(); c.parent = None
-            bpy.context.scene.collection.objects.link(c)
-            c.matrix_world = o.matrix_world.copy()
-            copies.append(c)
-        with bpy.context.temp_override(active_object=copies[0], selected_editable_objects=copies, selected_objects=copies):
-            bpy.ops.object.join()
-        merged = copies[0]
-        merged.data.transform(Matrix.Translation(-source.matrix_world.translation) @ merged.matrix_world)
-        merged.matrix_world = Matrix()
-        merged.name, merged.location = f'{source.name}_scatter', (0, 0, -500)   # instances ignore its place; out of every shot
-        source = merged
+    out_of = lambda node, kind: next(o for o in node.outputs if o.type == kind and o.enabled)
+    gi, go, join = n.new('NodeGroupInput'), n.new('NodeGroupOutput'), n.new('GeometryNodeJoinGeometry')
+    amount, share = n.new('ShaderNodeValue'), n.new('ShaderNodeMath')
+    amount.outputs[0].default_value = density
+    share.operation, share.inputs[1].default_value = 'DIVIDE', len(variants)
+    l.new(amount.outputs[0], share.inputs[0])
+    rot, size = n.new('FunctionNodeRandomValue'), n.new('FunctionNodeRandomValue')
+    rot.data_type, size.data_type = 'FLOAT_VECTOR', 'FLOAT'
     sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
     sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale
-    l.new(gi.outputs['Geometry'], dist.inputs['Mesh'])
     normal, xyz, up = n.new('GeometryNodeInputNormal'), n.new('ShaderNodeSeparateXYZ'), n.new('FunctionNodeCompare')
     up.data_type, up.operation = 'FLOAT', 'GREATER_THAN'
     sock(up, 'B', 'VALUE').default_value = 0.5
@@ -521,24 +547,26 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
         both2.operation = 'AND'
         l.new(keep, both2.inputs[0]); l.new(clear.outputs[0], both2.inputs[1])
         keep = both2.outputs[0]
-    l.new(keep, dist.inputs['Selection'])
-    _REPORT['notes'][f'scatter_{surface.name}'] = {'seeded_area_m2': round(area, 1), 'instances_per_density_unit': round(area)}
-    l.new(dist.outputs['Points'], inst.inputs['Points'])
-    l.new(info.outputs['Geometry'], inst.inputs['Instance'])
-    out_of = lambda node, kind: next(o for o in node.outputs if o.type == kind and o.enabled)
-    l.new(out_of(rot, 'VECTOR'), inst.inputs['Rotation'])
-    l.new(out_of(size, 'VALUE'), inst.inputs['Scale'])
-    if align:
-        l.new(dist.outputs['Rotation'], inst.inputs['Rotation'])
     l.new(gi.outputs['Geometry'], join.inputs['Geometry'])
-    l.new(inst.outputs['Instances'], join.inputs['Geometry'])
+    for k, v in enumerate(variants):             # one branch per variant, each its share of the density and its own seed
+        dist, inst, info = n.new('GeometryNodeDistributePointsOnFaces'), n.new('GeometryNodeInstanceOnPoints'), n.new('GeometryNodeObjectInfo')
+        dist.inputs['Seed'].default_value = seed + 97 * k
+        info.inputs['Object'].default_value, info.inputs['As Instance'].default_value = v, False   # geometry: the surface's visibility
+        l.new(gi.outputs['Geometry'], dist.inputs['Mesh']); l.new(keep, dist.inputs['Selection'])
+        l.new(share.outputs[0], dist.inputs['Density'])
+        l.new(dist.outputs['Points'], inst.inputs['Points']); l.new(info.outputs['Geometry'], inst.inputs['Instance'])
+        l.new(dist.outputs['Rotation'] if align else out_of(rot, 'VECTOR'), inst.inputs['Rotation'])
+        l.new(out_of(size, 'VALUE'), inst.inputs['Scale'])
+        l.new(inst.outputs['Instances'], join.inputs['Geometry'])
+        for ray in ('camera', 'diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'):
+            setattr(v, f'visible_{ray}', False)    # the source itself unseen (hide_render would drop it from the render)
+        _SOURCES.append(v)                         # render(): hidden on frames with lines (Freestyle loads every source mesh)
     l.new(join.outputs['Geometry'], go.inputs['Geometry'])
-    for ray in ('camera', 'diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'):
-        setattr(source, f'visible_{ray}', False)   # the source itself unseen; hide_render would drop it from the render (no instances)
-    _SOURCES.append(source)                        # render(): hidden on frames with lines (Freestyle loads every source mesh)
+    _REPORT['notes'][f'scatter_{surface.name}_{source.name}'] = {'seeded_area_m2': round(area, 1), 'variants': len(variants),
+                                                                  'copies_per_density_unit': round(area)}
     mod = surface.modifiers.new('scatter', 'NODES')
     mod.node_group = g
-    return dist.inputs['Density']   # key it from 0 to make the cover grow in
+    return amount.outputs[0]   # key its default_value from 0 to make the cover grow in
 
 
 def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100)):
