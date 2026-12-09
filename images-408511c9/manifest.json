@@ -1,6 +1,6 @@
 {
  "job": "images-408511c9",
- "envoye": "1796838551.240",
+ "envoye": "1796839305.959",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,12 +10,12 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 1,
-  "s_par_image_median": 131.6,
-  "s_par_image_max": 131.6,
+  "s_par_image_median": 119.3,
+  "s_par_image_max": 119.3,
   "notes": {
    "plan": {
-    "image": "plan-6c268ff789.png",
-    "strokes": 7920
+    "image": "plan-6aa9ff7ada.png",
+    "strokes": 9080
    },
    "hdri_sun": {
     "elevation_deg": 2.5,
@@ -79,11 +79,11 @@
    },
    "counts": {
     "olives": 295,
-    "cypresses": 58,
-    "shrubs": 296,
+    "cypresses": 93,
+    "shrubs": 286,
     "lavender": 312,
     "hedges": 142,
-    "rocks": 570,
+    "rocks": 1140,
     "lamps": 131
    }
   },
