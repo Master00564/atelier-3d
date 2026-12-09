@@ -41,8 +41,8 @@ radius = (max(v.x for v in case) - min(v.x for v in case)) / 2 * 0.85
 crystal = b3d.disc('crystal', (0, 0, 0), radius, radius * 0.02, b3d.preset('window', name='crystal'))
 crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - radius * 0.02, pivot.z), (math.radians(90), 0, 0)
 
-# exploded view: the crystal lifts away (parallel: no grazing glare), the hands follow, the ring and the crown rise, all close
-b3d.explode([(crystal, (0, -0.012, 0.045))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
+# exploded view: the crystal leads towards the camera (ahead of the hands, at most 0.036), the hands follow, the ring and crown rise
+b3d.explode([(crystal, (0, -0.045, 0))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
             + [(part['pocket_watch_ring'], (0, 0, 0.018)), (part['pocket_watch_button'], (0, -0.006, 0.014))],
             out=(24, 60), back=(96, 132))
 b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 2 * math.pi, 0))], interp='LINEAR')
@@ -60,12 +60,13 @@ bpy.context.view_layer.update()
 dial = (watch.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
 mirror = -view.reflect(dial)                                # where a light must be for the crystal to show it to the camera
 d = 1.5 * size.length
-b3d.light('AREA', centre + mirror * d, energy=6 * d * d, size=0.08 * d, size_y=1.2 * d, target=tuple(centre))    # glint, L = P / (pi A) ~ 20: x 4 % glass = white
+glint = b3d.light('AREA', centre + mirror * d, energy=2.5 * d * d, size=0.08 * d, size_y=0.5 * d, target=tuple(centre))   # L = P / (pi A) ~ 20
+b3d.key(glint.data, 'energy', [(1, 2.5 * d * d), (24, 2.5 * d * d), (40, 0.0), (116, 0.0), (132, 2.5 * d * d)])   # off while the crystal flies: seen edge-on, glass mirrors ~100 %
 s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v.x for v in case)) / 2), 2))
 
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
-dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
-b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=85, focus=dist, fstop=4.0)
+far = tuple(a + (b - a) * 1.07 for a, b in zip(aim, loc))   # a slow push-in and back: alive, and the loop still closes
+b3d.camera(path=[(1, far), (N // 2 + 1, loc), (N + 1, far)], target=[(1, aim)], lens=85, focus=part['pocket_watch_frame'], fstop=4.0)
 s.glow(strength=0.35, threshold=0.9)
 s.motion_blur(0.5)                                          # the flying parts blur like on film
 s.note('parts', sorted(part))
