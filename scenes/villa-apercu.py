@@ -49,7 +49,7 @@ b3d.wear([lawn, meadow], breakup=0.15, patches=0.18)                    # no vis
 # ---------------------------------------------------------------- site: a lawn plateau on the shore, cliff, sea to the horizon
 plateau = b3d.box('lawn', (40, SHORE + 85, -0.05), (160, 170, 0.1), lawn)          # a headland: sea in front and on the left
 cliff_wall = b3d.box('cliff', (40, SHORE + 84.6, -1.75), (160.5, 170, 3.3), cliff)
-hills = b3d.terrain('hills', (60, 150, -0.3), size=(140, 240), height=20, mat=meadow, rise=70, seed=2)   # right and behind only: the sun sets over open sea
+hills = b3d.terrain('hills', (80, 150, -0.3), size=(140, 240), height=14, mat=meadow, rise=70, seed=2)   # ~1.7 deg from the camera: mountains show above   # right and behind only: the sun sets over open sea
 sea_obj = b3d.ocean(size=400, z=-3.4, frames=N, waves=0.5, mat=sea)
 sea_obj.location = (-60, -60, -3.4)                                  # covers the front and the bay on the left
 seabed = b3d.box('seabed', (-60, -60, -6.0), (400, 400, 0.2), sand)  # sand under clear shallow water reads turquoise
@@ -124,7 +124,7 @@ for obj in rocks:                                                        # after
     b3d.appear(obj, 86, length=4, mode='pop')
 s.note('rock_size_m', [round(v, 1) for v in b3d.bounds([rocks[0]])[1]])
 
-forest_marks = [((random.uniform(0, 120), random.uniform(40, 140)), random.uniform(3.5, 6.0)) for _ in range(110)]   # the planted hills
+forest_marks = [((random.uniform(20, 140), random.uniform(40, 140)), random.uniform(3.5, 6.0)) for _ in range(110)]   # the planted hills
 rect = lambda x, y, w, d: [(x - w / 2, y - d / 2), (x + w / 2, y - d / 2), (x + w / 2, y + d / 2), (x - w / 2, y + d / 2), (x - w / 2, y - d / 2)]
 furniture = [rect(-3.5, 4.6, 2.3, 0.95), rect(-3.5, 2.9, 1.2, 0.7), rect(1.8, 3.6, 1.0, 2.0), rect(-7.0, -5.5, 1.6, 1.6),
              rect(5.6, -7.6, 0.8, 0.8), rect(7.6, -7.6, 0.8, 0.8)]                                            # sofa, tables, chairs
@@ -138,7 +138,7 @@ sweeps = [b3d.reveal(built, front=-40, axis=(1, 0.35, 0), soft=4.0),
           b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand, rocks_far], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
 for sw in sweeps:   # slow across the house, then fast to the far end of the site
     b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240)])
-b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(0.03, 1.0))   # sunset over the sea, sun 15 deg left of the view: in frame top left
+b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(-0.09, 1.0))  # sunset over open sea, 22 deg left of the view (half field 27): in frame
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
 ground = [sea_obj, far_obj, plateau, cliff_wall, hills, seabed, mountains]
