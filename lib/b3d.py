@@ -284,16 +284,6 @@ def key(target, path, values, interp=None):
         pe.keyframe_new_interpolation_type = old
 
 
-def turntable(obj, frames, turns=1.0, axis=2):
-    """Turns obj `turns` full turns about one axis (0 x, 1 y, 2 z) at constant speed from frame 1 to frames + 1:
-    render 1 to frames and the loop is seamless."""
-    start = obj.rotation_euler[axis]
-    for fr, a in ((1, start), (frames + 1, start + turns * 2 * math.pi)):
-        e = obj.rotation_euler.copy()
-        e[axis] = a
-        key(obj, 'rotation_euler', [(fr, e)], interp='LINEAR')
-
-
 def spread(objs, direction=(0, -1, 0), step=0.01):
     """Offsets for an exploded view: parts ordered along `direction`, each one `step` further than the last."""
     d = Vector(direction).normalized()
@@ -870,50 +860,11 @@ def void(color=(0, 0, 0), amount=1.0):
     return mul.inputs[1]
 
 
-_SUN = [(1, (1.0, 0.22, 0.0), 0.19), (6, (1.0, 0.55, 0.16), 1.4), (20, (1.0, 0.78, 0.49), 3.2), (35, (1.0, 0.83, 0.61), 3.7),
-        (60, (1.0, 0.86, 0.68), 4.0)]   # elevation (deg), sun colour, W/m2: measured on Blender's multiple-scattering sky
-
-
-def sun_at(elevation):
-    """Sun colour and strength for an elevation in degrees, interpolated from the measured table (1 to 60 degrees)."""
-    e = max(1.0, min(60.0, elevation))
-    for (e0, c0, w0), (e1, c1, w1) in zip(_SUN, _SUN[1:]):
-        if e0 <= e <= e1:
-            t = (e - e0) / (e1 - e0)
-            return tuple(a + (b - a) * t for a, b in zip(c0, c1)), w0 + (w1 - w0) * t
-    return _SUN[-1][1], _SUN[-1][2]
-
-
-def sky(elevation=6.0, heading=225.0, power=1.0):
-    """A physical sky (multiple scattering, sun disc off) and a Sun lamp that match: colour and strength come from the
-    measured table for that elevation (6 = golden hour, 1 = sunset, 20 = morning, 35 = afternoon, 60 = noon).
-    heading in degrees: 0 = the sun towards +Y, 90 = towards +X. Returns (sun object, sky strength socket)."""
-    w = bpy.context.scene.world
-    n, l = w.node_tree.nodes, w.node_tree.links
-    bg = next(x for x in n if x.type == 'BACKGROUND')
-    tex = n.new('ShaderNodeTexSky')
-    for attr, value in (('sky_type', 'MULTIPLE_SCATTERING'), ('sun_disc', False), ('sun_elevation', math.radians(elevation)),
-                        ('sun_rotation', math.radians(heading))):
-        try:
-            setattr(tex, attr, value)
-        except (AttributeError, TypeError):
-            _REPORT['notes'][f'sky_{attr}'] = 'not set'
-    l.new(tex.outputs['Color'], bg.inputs['Color'])
-    bg.inputs['Strength'].default_value = 0.0285 * power          # sky model to scene units (noon sun ~4 W/m2)
-    col, watts = sun_at(elevation)
-    e, h = math.radians(elevation), math.radians(heading)
-    to_light = Vector((math.sin(h) * math.cos(e), math.cos(h) * math.cos(e), math.sin(e)))
-    sun = light('SUN', energy=watts * power, color=col)
-    sun.rotation_euler = (-to_light).to_track_quat('-Z', 'Y').to_euler()
-    return sun, bg.inputs['Strength']
-
-
 def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
-    """Lights placed and sized from the subject's bounding box, so the same call works on a watch or a house:
+    """Studio lights placed and sized from the subject's bounding box, so the same call works on a watch or a car:
     'studio' (key, fill, rim softboxes), 'strips' (two tall rim strips + a top strip: long highlights on metal and
-    glass); suns with measured colour and strength: 'sunset' (1 deg), 'golden_hour' (6), 'morning' (20), 'daylight'
-    (35), 'noon' (60); 'night' (moonlight 0.3 W/m2; add warm lamps). For a matching sky use sky() instead.
-    Area powers grow with distance squared, so the light on the subject stays the same at any scale. Returns the lights."""
+    glass). Area powers grow with distance squared, so the light on the subject stays the same at any scale.
+    Outdoors the sun comes with the HDRI (hdri(..., sun_toward=)). Returns the lights."""
     c, size = bounds(objs)
     r = max(size.length / 2, 0.01)
     d = 3 * r
@@ -923,16 +874,10 @@ def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
         return [light('AREA', c + Vector((-0.8, -0.9, 0.9)) * d, energy=P(25), size=2 * r, color=warm, target=at),
                 light('AREA', c + Vector((1.0, -0.8, 0.2)) * d, energy=P(7), size=3 * r, target=at),
                 light('AREA', c + Vector((0.6, 1.0, 0.8)) * d, energy=P(30), size=r, target=at)]
-    if kind == 'strips':
-        return [light('AREA', c + Vector((-1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
-                light('AREA', c + Vector((1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
-                light('AREA', c + Vector((0, 0.2, 1.1)) * d, energy=P(20), size=3 * r, size_y=0.15 * r, target=at),
-                light('AREA', c + Vector((0, -1.2, 0.3)) * d, energy=P(4), size=2 * r, target=at)]
-    if kind == 'night':
-        return [light('SUN', rotation=(55, 0, 120), energy=0.3 * power, color=(0.72, 0.82, 1.0))]   # moonlight, measured mood
-    elevation = {'golden_hour': 6.0, 'sunset': 1.0, 'morning': 20.0, 'daylight': 35.0, 'noon': 60.0}[kind]
-    col, watts = sun_at(elevation)
-    return [light('SUN', rotation=(90 - elevation, 0, 215), energy=watts * power, color=col)]
+    return [light('AREA', c + Vector((-1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
+            light('AREA', c + Vector((1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
+            light('AREA', c + Vector((0, 0.2, 1.1)) * d, energy=P(20), size=3 * r, size_y=0.15 * r, target=at),
+            light('AREA', c + Vector((0, -1.2, 0.3)) * d, energy=P(4), size=2 * r, target=at)]
 
 
 def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None,

@@ -3,7 +3,8 @@ Tools shown: hdri(background=black) so reflections stay but the camera sees blac
 sized from the object (no floor: a gloss floor seen at a grazing angle mirrors the bright studio and turns grey),
 a matte near-black wall with a soft warm spot pool behind (depth without a floor), a thin crystal added over the dial
 (disc + preset('window')), frame() for any object size, spread() + explode() for an exploded view that closes again,
-a hand turning exactly one turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms.
+a hand turning exactly one turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms,
+motion_blur() softens the moving parts.
 Swap the model and the colours: the calls adapt to the new size by themselves.
 
     python rendre.py exemple_boucle.py <dest> --sortie boucle --fps-rendu 24 --largeur 1280
@@ -12,6 +13,7 @@ import math
 import os
 import sys
 
+import bpy
 from mathutils import Vector
 
 sys.path.insert(0, os.environ.get('B3D_LIB', os.path.dirname(os.path.abspath(__file__))))
@@ -29,10 +31,15 @@ b3d.rig('studio', [watch], power=0.45)                     # a soft key so the d
 
 # the model has no glass: a thin crystal over the dial (watch space, dial faces -Y) catches the softbox reflections
 hands = [part[n] for n in ('pocket_watch_hand_hours', 'pocket_watch_hand_minutes', 'pocket_watch_hand_secondes')]
-pivot = hands[2].location.copy()                            # the hands turn about their origin: the dial centre
-front = min(h.location.y + min(c[1] for c in h.bound_box) for h in hands)
-crystal = b3d.disc('crystal', (0, 0, 0), part['pocket_watch_frame'].dimensions.x / 2 * 0.85, 0.0006, b3d.preset('window', name='crystal'))
-crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - 0.0006, pivot.z), (math.radians(90), 0, 0)
+bpy.context.view_layer.update()
+to_watch = watch.matrix_world.inverted()                    # every measure in the watch's own space (parts carry scales)
+corners = lambda o: [to_watch @ o.matrix_world @ Vector(c) for c in o.bound_box]
+case = corners(part['pocket_watch_frame'])
+pivot = (to_watch @ hands[2].matrix_world).translation       # the hands turn about their origin: the dial centre
+front = min(v.y for h in hands for v in corners(h))
+radius = (max(v.x for v in case) - min(v.x for v in case)) / 2 * 0.85
+crystal = b3d.disc('crystal', (0, 0, 0), radius, radius * 0.02, b3d.preset('window', name='crystal'))
+crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - radius * 0.02, pivot.z), (math.radians(90), 0, 0)
 
 # exploded view: the crystal leaves first, the hands follow one after the other, the ring and the crown rise, all close
 b3d.explode([(crystal, (0, -0.05, 0))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
@@ -54,5 +61,6 @@ loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # thr
 dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
 b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=85, focus=dist, fstop=4.0)
 s.glow(strength=0.35, threshold=0.9)
+s.motion_blur(0.5)                                          # the flying parts blur like on film
 s.note('parts', sorted(part))
 s.render()
