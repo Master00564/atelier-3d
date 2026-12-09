@@ -1,6 +1,6 @@
 {
  "job": "images-89937842",
- "envoye": "1796823083.803",
+ "envoye": "1796823267.626",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
@@ -10,19 +10,16 @@
   "size": "640x360",
   "samples": 1,
   "machines": 1,
-  "s_par_image_median": 6.5,
-  "s_par_image_max": 6.5,
+  "s_par_image_median": 3.3,
+  "s_par_image_max": 3.3,
   "notes": {
    "pieces": 267,
-   "bulbs_found": 42,
+   "candidates": 42,
+   "bulbs_found": 24,
    "bulb_sizes_cm": [
     [
      2,
      8
-    ],
-    [
-     2,
-     9
     ],
     [
      3,
