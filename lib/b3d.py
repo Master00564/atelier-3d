@@ -29,6 +29,7 @@ import bpy
 
 ASSETS = os.environ.get('B3D_ASSETS', os.path.join(os.getcwd(), 'assets'))
 _API = 'https://api.polyhaven.com'
+_SOURCES = []   # meshes scatter() instances: hidden while Freestyle lines render
 _REPORT = {'notes': {}, 'extensions': {}}
 
 
@@ -260,6 +261,8 @@ class Scene:
             sc.frame_set(fr)
             if getattr(self, '_lines', None):
                 r.use_freestyle = self._lines.alpha > 0.001
+                for src in _SOURCES:               # lines and scattered copies never share a frame: 16 GB is not enough
+                    src.hide_render = r.use_freestyle
             r.filepath = os.path.join(self.out, f'f{fr:03d}.png')
             bpy.ops.render.render(write_still=True)
             _REPORT['seconds'][fr] = round(time.time() - t0, 1)
@@ -449,7 +452,8 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     """Scatters instances of `source` (a mesh, or a whole model() such as a tree: merged into one) over `surface`:
     density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
     cheap but not free: the report gives the seeded area (instances = area x density); past ~150 000 instances a
-    16 GB machine runs short. within=((x, y), radius): only that far from a point (near the house, near the camera);
+    16 GB machine runs short. On frames where s.lines() shows, the copies are off (Freestyle cannot hold them): let the
+    lines fade before the cover grows. within=((x, y), radius): only that far from a point (near the house, near the camera);
     avoid=[objects]: nothing closer than `margin` metres to them (the house, a terrace, paths, a dock).
     The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
@@ -531,6 +535,7 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     l.new(join.outputs['Geometry'], go.inputs['Geometry'])
     for ray in ('camera', 'diffuse', 'glossy', 'transmission', 'volume_scatter', 'shadow'):
         setattr(source, f'visible_{ray}', False)   # the source itself unseen; hide_render would drop it from the render (no instances)
+    _SOURCES.append(source)                        # render(): hidden on frames with lines (Freestyle loads every source mesh)
     mod = surface.modifiers.new('scatter', 'NODES')
     mod.node_group = g
     return dist.inputs['Density']   # key it from 0 to make the cover grow in
