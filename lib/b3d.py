@@ -23,7 +23,7 @@ import sys
 import time
 import urllib.request
 import zipfile
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 import bpy
 
@@ -445,7 +445,7 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
 
 
 def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None):
-    """Scatters instances of `source` (one object, e.g. the mesh of a grass model) over `surface` with geometry nodes:
+    """Scatters instances of `source` (a mesh, or a whole model() such as a tree: merged into one) over `surface`:
     density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
     cheap but not free: the report gives the seeded area (instances = area x density); past ~150 000 instances a
     16 GB machine runs short. within=((x, y), radius): only that far from a point (near the house, near the camera).
@@ -461,6 +461,22 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     info.inputs['Object'].default_value, info.inputs['As Instance'].default_value = source, True
     rot.data_type, size.data_type = 'FLOAT_VECTOR', 'FLOAT'
     sock = lambda node, name, kind: next(i for i in node.inputs if i.name == name and i.type == kind)   # by name and type: 5.x reordered them
+    bpy.context.view_layer.update()              # fresh matrices whatever was moved before
+    if source.type != 'MESH':                    # a model (empty + meshes): one merged copy, origin at its foot
+        meshes = [o for o in source.children_recursive if o.type == 'MESH']
+        copies = []
+        for o in meshes:
+            c = o.copy(); c.data = o.data.copy(); c.parent = None
+            bpy.context.scene.collection.objects.link(c)
+            c.matrix_world = o.matrix_world.copy()
+            copies.append(c)
+        with bpy.context.temp_override(active_object=copies[0], selected_editable_objects=copies, selected_objects=copies):
+            bpy.ops.object.join()
+        merged = copies[0]
+        merged.data.transform(Matrix.Translation(-source.matrix_world.translation) @ merged.matrix_world)
+        merged.matrix_world = Matrix()
+        merged.name, merged.hide_render = f'{source.name}_scatter', True
+        source = merged
     sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
     sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale
     l.new(gi.outputs['Geometry'], dist.inputs['Mesh'])
@@ -501,9 +517,35 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     return dist.inputs['Density']   # key it from 0 to make the cover grow in
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, repeat=1):
-    """An animated sea (Ocean modifier, generated grid): spatial size in metres, tiled repeat x repeat times, waves =
-    wave scale; its time runs at constant speed over the frames. Give it a water material (preset('glass', rgba=...,
+def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100)):
+    """Hills: a grid lifted by fractal noise, flat along its front edge (-y) and rising over `rise` metres behind it,
+    so it sits behind a subject on flat ground (turn the object for another side). Put trees on it with scatter()."""
+    import bmesh
+    from mathutils import noise
+    me, bm = bpy.data.meshes.new(name), bmesh.new()
+    bmesh.ops.create_grid(bm, x_segments=segments[0], y_segments=segments[1], size=1.0)
+    half = max(v.co.x for v in bm.verts)
+    sx, sy = size
+    for v in bm.verts:
+        x, y = v.co.x / half * sx / 2, v.co.y / half * sy / 2
+        t = min(max((y + sy / 2) / rise, 0.0), 1.0)
+        n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / 90.0, 1.0, 2.0, 5)
+        v.co = (x, y, height * t * t * (3 - 2 * t) * min(max(0.55 + 0.6 * n, 0.0), 1.4))
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    bpy.context.scene.collection.objects.link(ob)
+    if mat:
+        me.materials.append(mat)
+    return ob
+
+
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12):
+    """An animated sea (Ocean modifier, generated grid centred on the object): spatial size in metres, waves = wave
+    scale; its time runs at constant speed over the frames. Give it a water material (preset('glass', rgba=...,
     name='sea') with IOR 1.33). To reach the horizon, add a big flat disc a little lower with a dark glossy water."""
     me = bpy.data.meshes.new('ocean')
     ob = bpy.data.objects.new('ocean', me)
@@ -511,7 +553,7 @@ def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, rep
     ob.location = (0, 0, z)
     m = ob.modifiers.new('ocean', 'OCEAN')
     m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
-    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, repeat, repeat
+    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
     if mat:
         me.materials.append(mat)
