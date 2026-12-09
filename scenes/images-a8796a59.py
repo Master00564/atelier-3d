@@ -124,12 +124,6 @@ loc, aim = tuple(Vector(loc) - low), tuple(Vector(aim) - low)
 cam = b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=85, focus=float((Vector(loc) - c).length), fstop=8.0)
 cam.data.shift_x = -(CIBLE['focus'][0] - 0.5)
 
-
-def bounces(scene, *_):                                  # render() sets 6 / 3: glass needs more (lab only, see notes)
-    scene.cycles.transmission_bounces, scene.cycles.glossy_bounces, scene.cycles.max_bounces = 12, 6, 16
-
-
-bpy.app.handlers.frame_change_post.append(bounces)
 s.glow(strength=0.2, threshold=1.0, size=0.6)
 s.note('size_m', [round(v, 2) for v in size])
-s.render()
+s.render(bounces={'transmission': 12, 'glossy': 6})   # crystal and glass shells
