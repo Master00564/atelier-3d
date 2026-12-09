@@ -1,17 +1,17 @@
 {
  "job": "archi-apercu",
- "envoye": "1796778437.443",
+ "envoye": "1796779322.827",
  "sortie": "images",
- "images_rendues": 6,
+ "images_rendues": 4,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - Medium High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 6,
-  "s_par_image_median": 62.6,
-  "s_par_image_max": 94.7,
+  "machines": 4,
+  "s_par_image_median": 87.8,
+  "s_par_image_max": 124.8,
   "notes": {
    "glow_inputs": [
     "Image",
@@ -41,11 +41,9 @@
   "extensions": {}
  },
  "planche": [
-  "f001",
-  "f030",
-  "f064",
   "f084",
-  "f110",
+  "f104",
+  "f124",
   "f144"
  ],
  "jeux": [
