@@ -108,6 +108,8 @@ b3d.hdri('studio_small_09', strength=0.5, background=(0, 0, 0))
 c, size = b3d.bounds([watch])
 d = 1.5 * size.length
 lamps = b3d.rig('strips', [watch], power=0.9) + b3d.rig('studio', [watch], power=0.45)
+for lp in lamps[:2]:
+    lp.data.energy *= 0.55                                  # the two rims: full, they burn the engraved edge white
 lamps.append(b3d.light('AREA', tuple(c + Vector((0, -0.6, -0.9)) * d), energy=9 * d * d, size=0.8 * d, color=(1.0, 0.88, 0.72),
                        target=tuple(c)))                    # a warm card from below: the lower case no longer dies in black
 b3d.link_lights(lamps, list(part.values()))                 # the metal and the dial take them, the crystal does not
@@ -121,6 +123,8 @@ lean = math.radians(5)
 b3d.key(watch, 'rotation_euler', [(1, (lean, 0, math.radians(-27))), (N + 1, (lean, 0, math.radians(333)))], interp='LINEAR')
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=100, fill=0.82)
 b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=100, focus=crystal, fstop=8.0)
+s.sc.frame_set(1 + N // 4)
+s.note('yaw_at_quarter_deg', round(math.degrees(watch.rotation_euler.z), 1))   # 63 = constant speed, 29 = eased
 s.note('size_m', [round(v, 3) for v in size])
 s.glow(strength=0.12, threshold=1.0)
 s.render(bounces={'transmission': 12, 'glossy': 6})         # light through the crystal and back off the gold

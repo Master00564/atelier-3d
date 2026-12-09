@@ -308,16 +308,16 @@ def key(target, path, values, interp=None):
     """values: [(frame, value), ...]; target is an object, a light, a material socket or any keyable property.
     Default Bezier keys ease in and out (still at both ends: loops close cleanly). interp='LINEAR': constant speed
     (turntables, a hand turning exactly one turn in a loop); 'CONSTANT': a cut."""
-    pe = bpy.context.preferences.edit
-    old = pe.keyframe_new_interpolation_type
-    if interp:
-        pe.keyframe_new_interpolation_type = interp
-    try:
-        for fr, v in values:
-            setattr(target, path, v)
-            target.keyframe_insert(path, frame=fr)
-    finally:
-        pe.keyframe_new_interpolation_type = old
+    for fr, v in values:
+        setattr(target, path, v)
+        target.keyframe_insert(path, frame=fr)
+    if interp:                        # written on the keys themselves: the preference for new keys is ignored by scripts
+        from bpy_extras.anim_utils import action_get_channelbag_for_slot
+        anim, where = target.id_data.animation_data, target.path_from_id(path)
+        for fc in action_get_channelbag_for_slot(anim.action, anim.action_slot).fcurves:
+            if fc.data_path == where:
+                for k in fc.keyframe_points:
+                    k.interpolation = interp
 
 
 def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True, hide=True):
