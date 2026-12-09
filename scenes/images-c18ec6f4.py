@@ -1,7 +1,8 @@
 """Example loop: a watch on pure black, lit the way high-end watch films are (GoMore's Lalinga Oro, 09/12/2026).
 The camera sees a black void while a dim studio HDRI and long strip lights draw thin white lines along the metal;
-light linking keeps those strips out of the crystal, which shows only one soft glint of its own; a strip light circles
-the watch once per loop, so a highlight glides over the case. Real size (6 cm), macro lens at f/8: the dial sharp,
+light linking keeps those strips out of the crystal (a clean one: the model's own glass is milky and smudged), which
+shows only one thin glint of its own; a strip light circles the watch once per loop, so a highlight glides over the
+case. Real size (6 cm), macro lens at f/8: the dial sharp,
 the far edge of the case soft. Hands at 10:10, as in every watch advert. The watch sways from three-quarter left to
 three-quarter right and back while the camera breathes in: the loop is seamless.
 Tools shown: model, hdri(background=black), rig('strips'), light(target=), link_lights, disc + preset('window'),
@@ -51,7 +52,14 @@ for k, target in (('hours', 305.0), ('minutes', 60.0), ('secondes', 210.0)):   #
         turn(hands[k], -2 * delta)
     s.note(f'hand_{k}_deg', round(clock(hands[k]), 1))
 
-# the model has no glass: a thin crystal over the dial; it casts no shadow, so the lamps still reach the dial
+# the model's own glass (inside the frame mesh, material pocket_watch_glass) is 30 % opaque white with smudged roughness:
+# that milky, stained layer was the "dirty dial" of every earlier render (09/12). It goes; a clean thin crystal replaces it,
+# a separate object, so light linking can keep the strips out of it; it casts no shadow, so the lamps still reach the dial
+milky = next(m for m in bpy.data.materials if m.name.startswith('pocket_watch_glass'))
+pg = next(x for x in milky.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
+for ln in list(pg.inputs['Alpha'].links):
+    milky.node_tree.links.remove(ln)
+pg.inputs['Alpha'].default_value = 0.0
 bpy.context.view_layer.update()
 corners = lambda o: [to_watch @ o.matrix_world @ Vector(c) for c in o.bound_box]
 case = corners(part['pocket_watch_frame'])
@@ -65,7 +73,7 @@ s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v
 
 # light: a dim studio for soft reflections (the camera sees black), strips for the lines of light, a sweep that circles
 b3d.hdri('studio_small_09', strength=0.15, background=(0, 0, 0))
-strips = b3d.rig('strips', [watch], power=1.6)
+strips = b3d.rig('strips', [watch], power=1.4)
 c, size = b3d.bounds([watch])
 d = 3.2 * size.length / 2
 orbit = b3d.empty('orbit', tuple(c))
@@ -87,6 +95,6 @@ loc, aim = b3d.frame([watch], direction=tuple(view), lens=100, fill=0.72)
 far = tuple(a + (b - a) * 1.06 for a, b in zip(aim, loc))      # a slow push-in and back: alive, and the loop still closes
 b3d.camera(path=[(1, far), (N // 2 + 1, loc), (N + 1, far)], target=[(1, aim)], lens=100, focus=crystal, fstop=8.0)
 s.note('size_m', [round(v, 3) for v in size])
-s.glow(strength=0.35, threshold=0.9)
+s.glow(strength=0.15, threshold=1.0)                       # more bloom burns the case edge into a halo (09/12)
 s.motion_blur(0.5)
 s.render()
