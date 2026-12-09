@@ -1,6 +1,6 @@
 {
  "job": "images-c18ec6f4",
- "envoye": "1796823149.091",
+ "envoye": "1796823326.136",
  "sortie": "images",
  "images_rendues": 3,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1280x720",
   "samples": 24,
   "machines": 3,
-  "s_par_image_median": 22.7,
-  "s_par_image_max": 23.3,
+  "s_par_image_median": 12.2,
+  "s_par_image_max": 12.5,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
