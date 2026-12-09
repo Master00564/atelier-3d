@@ -1,17 +1,17 @@
 {
  "job": "villa-apercu",
- "envoye": "1796788604.889",
+ "envoye": "1796788888.449",
  "sortie": "images",
- "images_rendues": 2,
+ "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - Medium High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 2,
-  "s_par_image_median": 126.8,
-  "s_par_image_max": 126.8,
+  "machines": 1,
+  "s_par_image_median": 97.7,
+  "s_par_image_max": 97.7,
   "notes": {
    "tree_size_m": [
     24.4,
@@ -19,9 +19,9 @@
     19.5
    ],
    "scatter_hills_model_jacaranda_tree": {
-    "seeded_area_m2": 34574.1,
+    "seeded_area_m2": 34061.4,
     "variants": 1,
-    "copies_per_density_unit": 34574
+    "copies_per_density_unit": 34061
    },
    "scatter_lawn_model_jacaranda_tree": {
     "seeded_area_m2": 6361.7,
@@ -35,13 +35,12 @@
    ],
    "hdri_sun": {
     "elevation_deg": 2.5,
-    "turn_deg": 212.0
+    "turn_deg": 205.2
    }
   },
   "extensions": {}
  },
  "planche": [
-  "f124",
   "f144"
  ],
  "jeux": [
@@ -49,6 +48,6 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.3
+  "1600": 0.1
  }
 }
