@@ -315,22 +315,6 @@ def key(target, path, values, interp=None):
         pe.keyframe_new_interpolation_type = old
 
 
-def spread(objs, direction=(0, -1, 0), step=0.01):
-    """Offsets for an exploded view: parts ordered along `direction`, each one `step` further than the last."""
-    d = Vector(direction).normalized()
-    order = sorted(objs, key=lambda o: bounds([o])[0].dot(d))
-    return [(o, tuple(d * step * (i + 1))) for i, o in enumerate(order)]
-
-
-def explode(moves, out=(30, 66), back=(90, 126)):
-    """Exploded view that closes again: moves = [(obj, (dx, dy, dz)), ...] in the parent's space (spread() makes them).
-    Parts leave during `out`, come back during `back`; eased, so a loop that ends assembled closes cleanly."""
-    for o, d in moves:
-        base = o.location.copy()
-        far = base + Vector(d)
-        key(o, 'location', [(1, base), (out[0], base), (out[1], far), (back[0], far), (back[1], base)])
-
-
 def appear(obj, frame, length=10, mode='grow', lift=0.10, children=True, hide=True):
     """Arrives at `frame`: 'grow' (rises from the floor), 'stretch' (unrolls along its length, for planks and boards),
     'drop' (falls into place), 'pop' (scales up from nothing). hide=False keeps it visible in its start state before
@@ -1268,15 +1252,20 @@ class Plan:
         self.ops.append(['text', 'L', self._px([c])[0], text, size * self.k, round(255 * alpha)])
 
     def image(self, path, font=None):
-        """Inks the drawing into an RGB image (R ink, G paper tone): Pillow, in this Python when it has it, else python3."""
-        import importlib.util
+        """Inks the drawing into an RGB image (R ink, G paper tone) with Pillow, in the first Python that can import it
+        (Blender's own Python may see a Pillow built for another version: 09/12/2026)."""
         import subprocess
         os.makedirs(os.path.dirname(path), exist_ok=True)
         spec = {'size': [round((self.x[1] - self.x[0]) * self.k), round((self.y[1] - self.y[0]) * self.k)],
                 'ops': self.ops, 'font': font, 'out': path}
         with open(path + '.json', 'w', encoding='utf-8') as f:
             json.dump(spec, f)
-        exe = sys.executable if importlib.util.find_spec('PIL') else 'python3'   # Blender's Python has no Pillow
+        for exe in (sys.executable, 'python3', 'python'):
+            try:
+                if subprocess.run([exe, '-c', 'import PIL.ImageDraw'], capture_output=True).returncode == 0:
+                    break
+            except OSError:
+                continue
         subprocess.run([exe, '-c', _PLAN_INK, path + '.json'], check=True)
         return path
 
@@ -1389,6 +1378,18 @@ def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 
     if target:
         o.constraints.new('TRACK_TO').target = empty('aim_' + d.name, target)
     return o
+
+
+def link_lights(lights, objects):
+    """Light linking (Cycles): these lights light, and show in the reflections of, these objects only (children
+    included). Keeps glass clean while the metal around it takes strong strips, gives a glint only to the crystal,
+    a rim light only to the product."""
+    col = bpy.data.collections.new('b3d_lit')
+    for o in {x for o in objects for x in (o, *o.children_recursive) if x.type == 'MESH'}:
+        col.objects.link(o)
+    for lp in lights:
+        lp.light_linking.receiver_collection = col
+    return col
 
 
 def frame(objs, direction=(0, -1, 0.25), lens=50.0, fill=0.8, aspect=16 / 9):
