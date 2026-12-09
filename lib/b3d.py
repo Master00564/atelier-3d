@@ -312,6 +312,23 @@ def box(name, center, size, mat=None):
     return ob
 
 
+def disc(name, center, radius, height, mat=None, segments=96):
+    """A cylinder standing on z = center.z - height/2: round plinths, islands, tables, columns, coins."""
+    import bmesh
+    me, bm = bpy.data.meshes.new(name), bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=segments, radius1=radius, radius2=radius, depth=height)
+    bm.to_mesh(me)
+    bm.free()
+    for p in me.polygons:
+        p.use_smooth = len(p.vertices) == 4        # smooth sides, flat caps
+    ob = bpy.data.objects.new(name, me)
+    ob.location = center
+    bpy.context.scene.collection.objects.link(ob)
+    if mat:
+        me.materials.append(mat)
+    return ob
+
+
 def sweep(mat, width=14.0, depth=8.0, height=7.0, radius=2.5, y=2.0):
     """Studio backdrop: a floor (z = 0) that curves up into a back wall at `y`, so no horizon line shows."""
     prof = [(-depth, 0.0), (0.0, 0.0)] + [(radius * math.sin(a), radius * (1 - math.cos(a))) for a in

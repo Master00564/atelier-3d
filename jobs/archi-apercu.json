@@ -1,18 +1,18 @@
 {
  "scene": "scenes/archi-apercu.py",
  "nb_images": 144,
- "images": "84,104,124,144",
+ "images": "1,40,64,84,104,144",
  "sortie": "images",
  "largeur": 1600,
  "format": 1.7777777777777777,
  "qualite": "haute",
  "echantillons": 24,
  "guidage": false,
- "lots": 4,
+ "lots": 6,
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796779322.827",
+ "envoye": "1796779635.411",
  "jeux": [
   [
    1600,

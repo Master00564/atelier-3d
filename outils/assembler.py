@@ -7,6 +7,7 @@ Frames rendered at `fps_rendu` are motion-interpolated to `fps` after scaling (s
 Bitrate caps (kbit/s) keep the weight of the boutique's hero: 1920 px 1800, 608 x 1080 640.
 python3 outils/assembler.py jobs/<job>.json <frames_dir> <out_dir>"""
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,20 +28,31 @@ if rapports:   # what the machines measured: seconds per frame, notes and extens
                               extensions={k: v for r in rapports for k, v in r['extensions'].items()})
 
 
+def psnr(encoded, ref):
+    """Average PSNR (dB) of an encode against the lossless reference: above ~40 the loss is invisible."""
+    r = subprocess.run(['ffmpeg', '-i', str(encoded), '-i', str(ref), '-lavfi', 'psnr', '-f', 'null', '-'], capture_output=True, text=True)
+    m = re.search(r'average:([\d.]+|inf)', r.stderr)
+    return float(m.group(1)) if m and m.group(1) != 'inf' else None
+
+
 def ffmpeg(nom, filtre, crf, maxrate):
-    """<nom>.mp4 (H.264, plays everywhere) and <nom>.webm (VP9, lighter: GoMore serves both, WebM first): scaling and
-    interpolation run once into a lossless file, then both encodes read it."""
+    """<nom>.mp4 (H.264, plays everywhere) and <nom>.webm (VP9, served first by GoMore): scaling and interpolation
+    run once into a lossless file, both encodes read it. The WebM is capped at 85 % of the MP4's real bitrate, so it is
+    always the lighter one (a plain VP9 CRF came out twice the MP4 on 09/12/2026); both PSNR go to the manifest."""
     fps_in, fps = job.get('fps_rendu', 12), job.get('fps', 24)
     interp = f',minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1' if fps > fps_in else ''
     tmp, run = out / f'.{nom}.mkv', lambda *a: subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', *a], check=True)
     run('-framerate', str(fps_in), '-pattern_type', 'glob', '-i', str(src / 'f*.webp'), '-vf', filtre + interp + ',format=yuv420p',
         '-c:v', 'libx264', '-qp', '0', '-preset', 'ultrafast', str(tmp))
-    cap = ['-maxrate', f'{maxrate}k', '-bufsize', f'{2 * maxrate}k']
-    run('-i', str(tmp), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), *cap, '-movflags', '+faststart', str(out / f'{nom}.mp4'))
-    run('-i', str(tmp), '-an', '-c:v', 'libvpx-vp9', '-crf', str(crf + 8), '-b:v', f'{maxrate}k', '-row-mt', '1', '-deadline', 'good',
-        '-cpu-used', '4', str(out / f'{nom}.webm'))
+    mp4, webm, duree = out / f'{nom}.mp4', out / f'{nom}.webm', len(frames) / fps_in
+    run('-i', str(tmp), '-an', '-c:v', 'libx264', '-preset', 'slow', '-crf', str(crf), '-maxrate', f'{maxrate}k',
+        '-bufsize', f'{2 * maxrate}k', '-movflags', '+faststart', str(mp4))
+    cap = max(100, int(0.85 * mp4.stat().st_size * 8 / duree / 1000))
+    run('-i', str(tmp), '-an', '-c:v', 'libvpx-vp9', '-crf', '36', '-b:v', f'{cap}k', '-row-mt', '1', '-deadline', 'good',
+        '-cpu-used', '4', str(webm))
+    manifeste.setdefault('psnr_db', {}).update({mp4.name: psnr(mp4, tmp), webm.name: psnr(webm, tmp)})
     tmp.unlink()
-    return round(len(frames) / fps_in, 1)
+    return round(duree, 1)
 
 
 def poster(nom, crop=False):
