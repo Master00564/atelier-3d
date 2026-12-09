@@ -38,11 +38,11 @@ b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-16))), 
 
 view = Vector((0.75, -1, 0.2)).normalized()               # from the watch towards the camera
 centre, size = b3d.bounds([watch])
-wall = b3d.box('backdrop', centre - view * 4 * size.length, (12, 0.02, 12), b3d.color('backdrop', (0.05, 0.045, 0.04, 1), rough=0.85))
+wall = b3d.box('backdrop', centre - view * 4 * size.length, (12, 0.02, 12), b3d.color('backdrop', (0.008, 0.0075, 0.007, 1), rough=0.85))
 wall.rotation_euler = view.to_track_quat('Y', 'Z').to_euler()                  # faces the camera
-pool = b3d.light('SPOT', centre + Vector((0, 0, 2.2)) + view * 0.6, energy=600, color=(1.0, 0.86, 0.7),
+pool = b3d.light('SPOT', centre + Vector((0, 0, 2.2)) + view * 0.6, energy=4000, color=(1.0, 0.86, 0.7),
                  target=tuple(centre - view * 4 * size.length + Vector((0, 0, 0.25))))
-pool.data.spot_size, pool.data.spot_blend = math.radians(40), 1.0              # a soft warm pool behind the watch
+pool.data.spot_size, pool.data.spot_blend = math.radians(34), 1.0              # a soft warm pool behind the watch
 
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
 dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
