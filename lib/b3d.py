@@ -185,6 +185,30 @@ class Scene:
         tree.links.new(last, mix.inputs[6]); tree.links.new(mix.outputs[2], out.inputs['Image'])
         return mul.inputs[1]   # the amount, keyable (no haze on a dark void, haze once the sky shows)
 
+    def grade(self, warm=0.0, contrast=0.0, saturation=1.0):
+        """The final grade, after glow and haze: warm > 0 warms the whites (< 0 cools), contrast = an S-curve that
+        clips nothing (0.03 to 0.08), saturation around 1 (above 1.1 looks cheap). A product on black: leave it."""
+        tree, rl, out = self._post()
+        def insert(node):
+            last = out.inputs['Image'].links[0].from_socket
+            tree.links.new(last, node.inputs['Image']); tree.links.new(node.outputs['Image'], out.inputs['Image'])
+        if warm:
+            mix = tree.nodes.new('ShaderNodeMix')
+            mix.data_type, mix.blend_type, mix.inputs['Factor'].default_value = 'RGBA', 'MULTIPLY', 1.0
+            mix.inputs[7].default_value = (1 + 0.08 * warm, 1.0, 1 - 0.08 * warm, 1)
+            last = out.inputs['Image'].links[0].from_socket
+            tree.links.new(last, mix.inputs[6]); tree.links.new(mix.outputs[2], out.inputs['Image'])
+        if contrast:
+            cu = tree.nodes.new('CompositorNodeCurveRGB')
+            c = cu.mapping.curves[3]                       # the combined curve
+            c.points.new(0.25, 0.25 - contrast); c.points.new(0.75, 0.75 + contrast)
+            cu.mapping.update()
+            insert(cu)
+        if saturation != 1.0:
+            hs = tree.nodes.new('CompositorNodeHueSat')
+            hs.inputs['Saturation'].default_value = saturation
+            insert(hs)
+
     def glow(self, strength=0.4, threshold=1.0, size=0.5):
         """Bloom around the brightest parts (highlights on metal, lit windows), in the compositor (5.x node group API)."""
         tree, rl, out = self._post()
@@ -688,7 +712,7 @@ def color(name, rgba, rough=0.5, metallic=0.0):
 
 
 _PRESETS = {   # base colour, roughness, metallic, extra Principled inputs
-    'chrome': ((0.92, 0.92, 0.94, 1), 0.04, 1, {}),
+    'chrome': ((0.55, 0.556, 0.554, 1), 0.04, 1, {}),      # measured F0: 0.92 shone like silver
     'steel': ((0.62, 0.62, 0.64, 1), 0.25, 1, {'Anisotropic': 0.6}),
     'gold': ((1.0, 0.766, 0.336, 1), 0.14, 1, {}),       # linear F0, measured charts
     'brass': ((0.91, 0.778, 0.423, 1), 0.25, 1, {}),
@@ -802,7 +826,7 @@ def reveal(materials, front, axis=(1, 0, 0), soft=0.5, clay=(0.85, 0.84, 0.82, 1
     return val.outputs[0]
 
 
-def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6), normal=0.5, res='2k', tint=None):
+def pbr(ident, scale=1.0, box_projection=True, per_object=False, rough=(0.2, 0.6), normal=1.0, res='2k', tint=None):
     """A Poly Haven texture as a full material. per_object: each object shows another part of the sheet with a
     slightly different value (planks, tiles). Returns (material, mix_socket) where mix_socket can blend to a paint."""
     maps = asset('texture', ident, res)

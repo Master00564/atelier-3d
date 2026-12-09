@@ -3,7 +3,7 @@ pool, trees as circles, shore, dock) grows into a white model with architect's l
 villa by the sea (stucco, teak, stone, glass, lit pool, furnished lit living room), the void opens onto a sunset over
 mountains, gardens grow, lamps come on, the camera comes down from the plan to a drone view from the sea.
 144 frames (12 s at 12 renders a second).
-Tools shown: box, disc, window, bevel, wear, marks, terrain, appear(hide=False), s.lines(exclude=), reveal, void,
+Tools shown: box, disc, window, bevel, wear, marks, terrain, appear(hide=False), s.lines(exclude=), s.grade, reveal, void,
 hdri(sun_toward=), light(kelvin), model, instance, scatter (a forest of whole tree models), ocean, haze, glow, frame,
 camera(shift_y).
 Change the volumes, the materials and the site: the rest adapts.
@@ -55,8 +55,8 @@ sea_obj.location = (-60, -60, -3.4)                                  # covers th
 seabed = b3d.box('seabed', (-60, -60, -6.0), (400, 400, 0.2), sand)  # sand under clear shallow water reads turquoise
 far_obj = b3d.disc('sea_far', (0, 0, -4.0), 5000.0, 0.02, sea_far, segments=64)   # flat water to the horizon
 rocks_far = b3d.pbr('aerial_rocks_02', scale=0.004)[0]
-mountains = b3d.terrain('mountains', (1800, 3600, -4.5), size=(3000, 1000), height=500, mat=rocks_far, rise=300, seed=7,
-                        segments=(160, 60), feature=600)   # ~4 km, ~7 deg: above the wooded hill (4-5 deg), azimuth 50-85, right of the sun (95)
+mountains = b3d.terrain('mountains', (1800, 3600, -4.5), size=(3000, 1000), height=320, mat=rocks_far, rise=300, seed=7,
+                        segments=(160, 60), feature=600)   # ~4 km, ~4-6 deg: above the wooded hill, azimuth 50-85, right of the sun (95)
 rock = b3d.model('boulder_01', (0, 0, -60))
 shore = [(x, SHORE - random.uniform(0.3, 2.0)) for x in [-40 + 2.2 * k for k in range(46)]]
 shore += [(-40 - random.uniform(0.3, 2.0), y) for y in [SHORE + 2.2 * k for k in range(1, 37)]]
@@ -137,7 +137,7 @@ built = [stone, stucco, teak, oak_floor, concrete, frame_mat, glass, water, tile
 sweeps = [b3d.reveal(built, front=-40, axis=(1, 0.35, 0), soft=4.0),
           b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand, rocks_far], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
 for sw in sweeps:   # slow across the house, then fast to the far end of the site
-    b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240)])
+    b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240), (114, 6000)])   # then to the far mountains
 b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(-0.09, 1.0))  # sunset over open sea, 22 deg left of the view (half field 27): in frame
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
@@ -176,4 +176,5 @@ b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35, s
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
 s.glow(strength=0.25, threshold=1.5)
+s.grade(warm=0.3, contrast=0.04, saturation=1.06)   # warmer whites, a soft S-curve: the evening reads
 s.render()
