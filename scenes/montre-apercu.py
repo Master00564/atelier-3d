@@ -1,9 +1,9 @@
-"""Example loop: a product on a black void (the dark-studio technique of high-end product films).
+"""Example loop: a product in a dark studio (the technique of high-end product films).
 Tools shown: hdri(background=black) so reflections stay but the camera sees black, rig('strips') + a soft rig('studio')
 sized from the object (no floor: a gloss floor seen at a grazing angle mirrors the bright studio and turns grey),
-a matte near-black wall behind it with a soft spot pool (depth without a floor),
-frame() for any object size, spread() + explode() for an exploded view that closes again, a hand turning exactly one
-turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms the highlights.
+a matte near-black wall with a soft warm spot pool behind (depth without a floor), a thin crystal added over the dial
+(disc + preset('window')), frame() for any object size, spread() + explode() for an exploded view that closes again,
+a hand turning exactly one turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms.
 Swap the model and the colours: the calls adapt to the new size by themselves.
 
     python rendre.py exemple_boucle.py <dest> --sortie boucle --fps-rendu 24 --largeur 1280
@@ -27,9 +27,15 @@ b3d.hdri('studio_small_09', strength=0.7, background=(0, 0, 0))
 b3d.rig('strips', [watch], power=1.1)                      # long highlights along the case
 b3d.rig('studio', [watch], power=0.45)                     # a soft key so the dial reads
 
-# exploded view: the hands float towards the camera one after the other, the ring and the crown rise, then all close
+# the model has no glass: a thin crystal over the dial (watch space, dial faces -Y) catches the softbox reflections
 hands = [part[n] for n in ('pocket_watch_hand_hours', 'pocket_watch_hand_minutes', 'pocket_watch_hand_secondes')]
-b3d.explode(b3d.spread(hands, direction=(0, -1, 0), step=0.012)
+pivot = hands[2].location.copy()                            # the hands turn about their origin: the dial centre
+front = min(h.location.y + min(c[1] for c in h.bound_box) for h in hands)
+crystal = b3d.disc('crystal', (0, 0, 0), part['pocket_watch_frame'].dimensions.x / 2 * 0.85, 0.0006, b3d.preset('window', name='crystal'))
+crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - 0.0006, pivot.z), (math.radians(90), 0, 0)
+
+# exploded view: the crystal leaves first, the hands follow one after the other, the ring and the crown rise, all close
+b3d.explode([(crystal, (0, -0.05, 0))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
             + [(part['pocket_watch_ring'], (0, 0, 0.018)), (part['pocket_watch_button'], (0, -0.006, 0.014))],
             out=(24, 60), back=(96, 132))
 b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 2 * math.pi, 0))], interp='LINEAR')
