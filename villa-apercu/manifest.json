@@ -1,17 +1,17 @@
 {
  "job": "villa-apercu",
- "envoye": "1796788266.691",
+ "envoye": "1796788604.889",
  "sortie": "images",
- "images_rendues": 6,
+ "images_rendues": 2,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - Medium High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 6,
-  "s_par_image_median": 115.8,
-  "s_par_image_max": 136.1,
+  "machines": 2,
+  "s_par_image_median": 126.8,
+  "s_par_image_max": 126.8,
   "notes": {
    "tree_size_m": [
     24.4,
@@ -41,10 +41,6 @@
   "extensions": {}
  },
  "planche": [
-  "f001",
-  "f060",
-  "f092",
-  "f108",
   "f124",
   "f144"
  ],
@@ -53,6 +49,6 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.6
+  "1600": 0.3
  }
 }
