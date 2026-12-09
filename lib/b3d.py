@@ -238,6 +238,7 @@ class Scene:
             c.denoising_input_passes, c.denoising_prefilter, c.denoising_quality = 'RGB_ALBEDO_NORMAL', 'ACCURATE', 'HIGH'
             c.use_animated_seed = True   # noise changes every frame: no fixed pattern for the denoiser to smear
             c.use_guiding = os.environ.get('B3D_GUIDING', '0') == '1'   # path guiding (CPU only), on with --qualite max
+            c.sample_clamp_indirect, c.blur_glossy = 10.0, 0.5             # fireflies: clamp bright bounces, soften glossy paths
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:
@@ -456,8 +457,9 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
 
 def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False):
     """Scatters instances of `source` (one object, e.g. the mesh of a grass model) over `surface` with geometry nodes:
-    density per square metre, random turn and size. Instances cost almost nothing to render: grass, pebbles, flowers,
-    tiles, trees. The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
+    density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
+    cheap but not free: the report gives the count at full density; past ~150 000 a 16 GB machine runs short.
+    The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
     g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
     g.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
@@ -472,6 +474,14 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
     sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale
     l.new(gi.outputs['Geometry'], dist.inputs['Mesh'])
+    normal, xyz, up = n.new('GeometryNodeInputNormal'), n.new('ShaderNodeSeparateXYZ'), n.new('FunctionNodeCompare')
+    up.data_type, up.operation = 'FLOAT', 'GREATER_THAN'
+    sock(up, 'B', 'VALUE').default_value = 0.5
+    l.new(normal.outputs['Normal'], xyz.inputs[0]); l.new(xyz.outputs['Z'], sock(up, 'A', 'VALUE'))
+    l.new(up.outputs[0], dist.inputs['Selection'])
+    sx, sy, sz = surface.scale
+    area = sum(f.area for f in surface.data.polygons if f.normal.z > 0.5) * sx * sy
+    _REPORT['notes'][f'scatter_{surface.name}'] = {'up_area_m2': round(area, 1), 'instances_at_density': round(area * density)}
     l.new(dist.outputs['Points'], inst.inputs['Points'])
     l.new(info.outputs['Geometry'], inst.inputs['Instance'])
     out_of = lambda node, kind: next(o for o in node.outputs if o.type == kind and o.enabled)
@@ -572,11 +582,14 @@ def color(name, rgba, rough=0.5, metallic=0.0):
 _PRESETS = {   # base colour, roughness, metallic, extra Principled inputs
     'chrome': ((0.92, 0.92, 0.94, 1), 0.04, 1, {}),
     'steel': ((0.62, 0.62, 0.64, 1), 0.25, 1, {'Anisotropic': 0.6}),
-    'gold': ((1.0, 0.77, 0.34, 1), 0.14, 1, {}),
-    'brass': ((0.86, 0.63, 0.36, 1), 0.22, 1, {}),
-    'copper': ((0.95, 0.55, 0.40, 1), 0.2, 1, {}),
+    'gold': ((1.0, 0.766, 0.336, 1), 0.14, 1, {}),       # linear F0, measured charts
+    'brass': ((0.91, 0.778, 0.423, 1), 0.25, 1, {}),
+    'copper': ((0.955, 0.638, 0.538, 1), 0.25, 1, {}),
+    'silver': ((0.972, 0.96, 0.915, 1), 0.15, 1, {}),
+    'aluminium': ((0.913, 0.922, 0.924, 1), 0.3, 1, {}),
     'black_metal': ((0.03, 0.03, 0.03, 1), 0.35, 1, {}),
     'glass': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
+    'window': ((1, 1, 1, 1), 0.0, 0, {'Transmission Weight': 1.0, 'IOR': 1.5, 'Thin Wall': 1.0}),   # panes: cleaner, faster
     'frosted_glass': ((1, 1, 1, 1), 0.35, 0, {'Transmission Weight': 1.0, 'IOR': 1.5}),
     'gloss_plastic': ((0.8, 0.8, 0.8, 1), 0.15, 0, {}),
     'matte_plastic': ((0.8, 0.8, 0.8, 1), 0.6, 0, {}),
@@ -588,8 +601,9 @@ _PRESETS = {   # base colour, roughness, metallic, extra Principled inputs
 
 
 def preset(kind, rgba=None, name=None, emission=0.0):
-    """A ready material: chrome, steel, gold, brass, copper, black_metal, glass, frosted_glass, gloss_plastic,
-    matte_plastic, rubber, ceramic, clay, lacquer; rgba overrides the colour; emission > 0 makes it glow in that colour."""
+    """A ready material: chrome, steel, gold, brass, copper, silver, aluminium, black_metal, glass, window (thin-wall
+    panes), frosted_glass, gloss_plastic, matte_plastic, rubber, ceramic, clay, lacquer; rgba overrides the colour;
+    emission > 0 makes it glow in that colour. Metal colours are measured F0 values."""
     base, rough, metal, extra = _PRESETS[kind]
     m = color(name or kind, rgba or base, rough=rough, metallic=metal)
     p = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
@@ -599,6 +613,43 @@ def preset(kind, rgba=None, name=None, emission=0.0):
     if emission:
         p.inputs['Emission Color'].default_value, p.inputs['Emission Strength'].default_value = rgba or base, emission
     return m
+
+
+def wear(materials, breakup=0.25, grime=0.0, grime_color=(0.05, 0.04, 0.03), distance=0.3, scale=6.0):
+    """What makes surfaces stop looking CG: roughness broken up by noise (+-breakup, never a flat value) and optional
+    grime darkening crevices (ambient occlusion within `distance` metres). Works on pbr(), preset() and model materials."""
+    for m in materials:
+        n, l = m.node_tree.nodes, m.node_tree.links
+        p = next((x for x in n if x.type == 'BSDF_PRINCIPLED'), None)
+        if not p:
+            continue
+        co, noise, rmul = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeTexNoise'), n.new('ShaderNodeMath')
+        noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = scale, 6.0
+        l.new(co.outputs['Object'], noise.inputs['Vector'])
+        span = n.new('ShaderNodeMapRange')
+        span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = 1 - breakup, 1 + breakup
+        l.new(noise.outputs['Fac'], span.inputs['Value'])
+        rmul.operation, rmul.use_clamp = 'MULTIPLY', True
+        rin = p.inputs['Roughness']
+        if rin.links:
+            l.new(rin.links[0].from_socket, rmul.inputs[0])
+        else:
+            rmul.inputs[0].default_value = rin.default_value
+        l.new(span.outputs[0], rmul.inputs[1]); l.new(rmul.outputs[0], rin)
+        if grime:
+            ao, inv, dirt = n.new('ShaderNodeAmbientOcclusion'), n.new('ShaderNodeMath'), n.new('ShaderNodeMix')
+            ao.inputs['Distance'].default_value, ao.samples = distance, 8
+            inv.operation, inv.inputs[0].default_value = 'SUBTRACT', 1.0
+            l.new(ao.outputs['AO'], inv.inputs[1])
+            k = n.new('ShaderNodeMath'); k.operation, k.inputs[1].default_value = 'MULTIPLY', grime
+            l.new(inv.outputs[0], k.inputs[0])
+            dirt.data_type, dirt.inputs[7].default_value = 'RGBA', (*grime_color[:3], 1)
+            bc = p.inputs['Base Color']
+            if bc.links:
+                l.new(bc.links[0].from_socket, dirt.inputs[6])
+            else:
+                dirt.inputs[6].default_value = bc.default_value
+            l.new(k.outputs[0], dirt.inputs['Factor']); l.new(dirt.outputs[2], bc)
 
 
 def reveal(materials, front, axis=(1, 0, 0), soft=0.5, clay=(0.85, 0.84, 0.82, 1)):
@@ -765,10 +816,49 @@ def void(color=(0, 0, 0), amount=1.0):
     return mul.inputs[1]
 
 
+_SUN = [(1, (1.0, 0.22, 0.0), 0.19), (6, (1.0, 0.55, 0.16), 1.4), (20, (1.0, 0.78, 0.49), 3.2), (35, (1.0, 0.83, 0.61), 3.7),
+        (60, (1.0, 0.86, 0.68), 4.0)]   # elevation (deg), sun colour, W/m2: measured on Blender's multiple-scattering sky
+
+
+def sun_at(elevation):
+    """Sun colour and strength for an elevation in degrees, interpolated from the measured table (1 to 60 degrees)."""
+    e = max(1.0, min(60.0, elevation))
+    for (e0, c0, w0), (e1, c1, w1) in zip(_SUN, _SUN[1:]):
+        if e0 <= e <= e1:
+            t = (e - e0) / (e1 - e0)
+            return tuple(a + (b - a) * t for a, b in zip(c0, c1)), w0 + (w1 - w0) * t
+    return _SUN[-1][1], _SUN[-1][2]
+
+
+def sky(elevation=6.0, heading=225.0, power=1.0):
+    """A physical sky (multiple scattering, sun disc off) and a Sun lamp that match: colour and strength come from the
+    measured table for that elevation (6 = golden hour, 1 = sunset, 20 = morning, 35 = afternoon, 60 = noon).
+    heading in degrees: 0 = the sun towards +Y, 90 = towards +X. Returns (sun object, sky strength socket)."""
+    w = bpy.context.scene.world
+    n, l = w.node_tree.nodes, w.node_tree.links
+    bg = next(x for x in n if x.type == 'BACKGROUND')
+    tex = n.new('ShaderNodeTexSky')
+    for attr, value in (('sky_type', 'MULTIPLE_SCATTERING'), ('sun_disc', False), ('sun_elevation', math.radians(elevation)),
+                        ('sun_rotation', math.radians(heading))):
+        try:
+            setattr(tex, attr, value)
+        except (AttributeError, TypeError):
+            _REPORT['notes'][f'sky_{attr}'] = 'not set'
+    l.new(tex.outputs['Color'], bg.inputs['Color'])
+    bg.inputs['Strength'].default_value = 0.0285 * power          # sky model to scene units (noon sun ~4 W/m2)
+    col, watts = sun_at(elevation)
+    e, h = math.radians(elevation), math.radians(heading)
+    to_light = Vector((math.sin(h) * math.cos(e), math.cos(h) * math.cos(e), math.sin(e)))
+    sun = light('SUN', energy=watts * power, color=col)
+    sun.rotation_euler = (-to_light).to_track_quat('-Z', 'Y').to_euler()
+    return sun, bg.inputs['Strength']
+
+
 def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
     """Lights placed and sized from the subject's bounding box, so the same call works on a watch or a house:
     'studio' (key, fill, rim softboxes), 'strips' (two tall rim strips + a top strip: long highlights on metal and
-    glass), 'golden_hour' (low warm sun), 'daylight' (high neutral sun), 'night' (cool moonlight; add your own lamps).
+    glass); suns with measured colour and strength: 'sunset' (1 deg), 'golden_hour' (6), 'morning' (20), 'daylight'
+    (35), 'noon' (60); 'night' (moonlight 0.3 W/m2; add warm lamps). For a matching sky use sky() instead.
     Area powers grow with distance squared, so the light on the subject stays the same at any scale. Returns the lights."""
     c, size = bounds(objs)
     r = max(size.length / 2, 0.01)
@@ -784,9 +874,11 @@ def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
                 light('AREA', c + Vector((1.0, 0.6, 0.1)) * d, energy=P(40), size=0.15 * r, size_y=3 * r, target=at),
                 light('AREA', c + Vector((0, 0.2, 1.1)) * d, energy=P(20), size=3 * r, size_y=0.15 * r, target=at),
                 light('AREA', c + Vector((0, -1.2, 0.3)) * d, energy=P(4), size=2 * r, target=at)]
-    sun = {'golden_hour': ((82, 0, 215), 3.5, (1.0, 0.62, 0.36)), 'daylight': ((40, 0, 150), 4.0, (1.0, 0.97, 0.92)),
-           'night': ((60, 0, 120), 0.25, (0.55, 0.65, 1.0))}[kind]
-    return [light('SUN', rotation=sun[0], energy=sun[1] * power, color=sun[2])]
+    if kind == 'night':
+        return [light('SUN', rotation=(55, 0, 120), energy=0.3 * power, color=(0.72, 0.82, 1.0))]   # moonlight, measured mood
+    elevation = {'golden_hour': 6.0, 'sunset': 1.0, 'morning': 20.0, 'daylight': 35.0, 'noon': 60.0}[kind]
+    col, watts = sun_at(elevation)
+    return [light('SUN', rotation=(90 - elevation, 0, 215), energy=watts * power, color=col)]
 
 
 def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None,
