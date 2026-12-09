@@ -68,6 +68,8 @@ def land(x, y):
     h = h0 + (h1 - h0) * min((t - t0) / (t1 - t0), 1.0)
     h += (0.4 + 0.035 * t) * noise.fractal(Vector((x / 35.0, y / 35.0, 1.7)), 1.0, 2.0, 4) * smooth(t / 6)
     top = level(x, y)
+    if POOL[0] - 3 < x < POOL[1] + 3 and POOL[2] - 3 < y < POOL[3] + 3:
+        return min(h, 4.0)                                  # under the pool's floor: the hill showed through it, half black
     return min(h, top - 0.5) if top is not None else h
 
 
@@ -252,8 +254,8 @@ oak = b3d.pbr('oak_veneer_01', per_object=True, rough=(0.25, 0.5))[0]
 plaster = b3d.color('plaster', (0.78, 0.7, 0.6, 1), rough=0.8)                             # warm room walls catch the lamps
 frames = b3d.preset('black_metal', rgba=(0.03, 0.028, 0.025, 1), name='frames')
 glass = b3d.preset('window', name='window_glass')
-fabric = b3d.color('fabric', (0.72, 0.67, 0.6, 1), rough=0.9)
-cushion = b3d.color('cushion', (0.86, 0.83, 0.76, 1), rough=0.95)
+fabric = b3d.color('fabric', (0.42, 0.37, 0.30, 1), rough=0.9)
+cushion = b3d.color('cushion', (0.60, 0.55, 0.46, 1), rough=0.95)
 sheer = b3d.color('sheer', (0.95, 0.9, 0.82, 1), rough=0.7)
 p_sheer = next(x for x in sheer.node_tree.nodes if x.type == 'BSDF_PRINCIPLED')
 p_sheer.inputs['Transmission Weight'].default_value, p_sheer.inputs['Thin Wall'].default_value = 0.55, True   # light through curtains
@@ -280,6 +282,7 @@ for g in (near, far):
     for p in g.data.polygons:
         p.material_index = 1 if p.center.z < 0.5 else 0                                    # beach and sea bed
 sea_obj = b3d.ocean(size=500, z=0.0, frames=N, waves=0.6, mat=sea)
+b3d.ripples([pool_water], N, waves=((1.2, 0.02),))
 b3d.ripples([sea, deep], N, waves=((4.0, 0.35), (0.7, 0.07)))                                                                # glints of the lamps and of the sun
 sea_obj.location = (-50, -40, 0)                                                           # covers x -300..200, y -290..210
 ring = bpy.data.meshes.new('sea_far')
@@ -294,14 +297,14 @@ ridge = b3d.terrain('range', (600, 6800, -1), size=(9000, 2400), height=750, mat
 peak = b3d.terrain('mountain', (1500, 3600, -1), size=(3200, 1800), height=400, mat=far_rock, rise=800, seed=3,
                    segments=(160, 90), feature=520)
 sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=2.2, sun_toward=SUN, seen=0.3)       # 1.0 left the land dark; seen 0.4 burnt 2.5 %
-sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.5, strength=1.0, color=(1.0, 0.42, 0.12), lamp=0.0)    # 2.5-60: a white blob
+sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.5, strength=14.0, color=(1.0, 0.42, 0.12), lamp=0.0)   # 1: a grey ball
 key_light = b3d.light('SUN', energy=0.0, kelvin=2900)            # film light: the real sun is behind the house, its face needs one
 key_light.rotation_euler = Vector((1.0, 0.5, -0.17)).to_track_quat('-Z', 'Y').to_euler()     # low, from the left, raking
 b3d.key(key_light.data, 'energy', [(1, 0.0), (80, 0.0), (100, 1.0)])
 opening = b3d.void((0.008, 0.03, 0.08))
 b3d.key(opening, 'default_value', [(1, 1.0), (80, 1.0), (100, 0.0)])
 b3d.key(sky, 'default_value', [(1, 0.6), (76, 0.6), (100, 2.2)])                           # model stage: a dim, cool light
-b3d.key(sky_tint, 'default_value', [(1, (0.55, 0.7, 1.0, 1)), (76, (0.55, 0.7, 1.0, 1)), (100, (1, 1, 1, 1))])
+b3d.key(sky_tint, 'default_value', [(1, (0.55, 0.7, 1.0, 1)), (76, (0.55, 0.7, 1.0, 1)), (100, (0.93, 1.0, 0.88, 1))])   # less magenta
 b3d.key(sun_lamp.data, 'energy', [(1, 0.0), (80, 0.0), (100, 3.0)])
 for o in (near, far, sea_obj, far_water, ridge, peak, sun_disc):
     b3d.key(o, 'hide_render', [(1, True), (79, True), (80, False)], interp='CONSTANT')
@@ -475,7 +478,7 @@ stones = [p for k in ('rock_moss_set_02', 'namaqualand_boulder_05', 'namaqualand
 b3d.tint(stones, saturation=0.3, value=1.0, vary=0.3)           # pale limestone, as on that coast
 cypress = [b3d.plant('cypress', h, seed=k) for k, h in enumerate((9.0, 12.0, 15.0))]
 lav = b3d.plant('spike', 0.6, seed=5, bloom=(0.17, 0.14, 0.25))                              # lavender
-box_bush = b3d.plant('bush', 0.9, width=1.1, seed=6, leaf=(0.10, 0.16, 0.055))                                     # box hedges
+box_bush = b3d.plant('bush', 0.9, width=1.7, seed=6, leaf=(0.10, 0.16, 0.055))                                     # box hedges
 s.note('olive_size_m', [round(v, 1) for v in b3d.bounds([olive])[1]])
 s.note('stones', len(stones))
 sweep_at = lambda x: 84 + 18 * min(max((x + 90) / 250, 0.0), 1.0)                          # things grow as the sweep passes
