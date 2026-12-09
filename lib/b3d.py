@@ -634,24 +634,18 @@ def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0,
     return ob
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0, step=2.0):
-    """An animated sea: a grid `size` metres wide (vertices every `step` m) facing up, moved by the Ocean modifier in
-    displace mode; waves = wave scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab
-    that deep, so a water() material absorbs light with depth (turquoise over sand near the shore, dark blue offshore).
-    The modifier's own generated grid is not used: seen from above, the water read as a grey mirror (09/12, below).
-    To reach the horizon, add a big flat plane a little lower with a dark glossy water."""
-    n, h = int(round(size / step)) + 1, size / 2
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, depth=0.0):
+    """An animated sea (Ocean modifier, generated grid centred on the object): spatial size in metres, waves = wave
+    scale; its time runs at constant speed over the frames. depth > 0 closes it into a slab that deep, so a water()
+    material absorbs light with depth (turquoise over sand near the shore, dark blue offshore). To reach the horizon,
+    add a big flat disc a little lower with a dark glossy water."""
     me = bpy.data.meshes.new('ocean')
-    me.from_pydata([(-h + i * step, -h + j * step, 0.0) for j in range(n) for i in range(n)], [],
-                   [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(n - 1) for i in range(n - 1)])
-    for p in me.polygons:
-        p.use_smooth = True
     ob = bpy.data.objects.new('ocean', me)
     bpy.context.scene.collection.objects.link(ob)
     ob.location = (0, 0, z)
     m = ob.modifiers.new('ocean', 'OCEAN')
-    m.geometry_mode, m.spatial_size, m.resolution = 'DISPLACE', int(size), resolution
-    m.wave_scale, m.choppiness, m.wind_velocity = waves, 1.2, 12.0
+    m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
+    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
     if depth:
         sol = ob.modifiers.new('slab', 'SOLIDIFY')
@@ -1083,9 +1077,8 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=No
     background=(r, g, b): the camera sees that flat colour (a black void for products) while reflections and light
     still come from the HDRI. sun_toward=(x, y): finds the sun (brightest point of the upper half) and turns the HDRI
     so it sits in that direction (e.g. in frame, behind the subject); the report gives its elevation and the turn.
-    seen: how bright the sky looks, to the camera and in reflections (water, glass), as a share of `strength` (0.3: a
-    dusk sky lights the land enough without burning where it shows; reflections at full strength turned the sea into a
-    grey mirror, 09/12)."""
+    seen: how bright the camera sees the sky, as a share of `strength` (0.4: a dusk sky lights the land enough without
+    burning where it shows in the frame)."""
     w = bpy.context.scene.world
     n, l = w.node_tree.nodes, w.node_tree.links
     bg = next(x for x in n if x.type == 'BACKGROUND')
@@ -1109,12 +1102,11 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=No
     l.new(env.outputs['Color'], tint.inputs[6]); l.new(tint.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = strength
     out = bg.inputs['Strength']
-    if seen is not None:                                    # strength x (seen for camera and glossy rays, 1 for light)
-        span, mul, ray, either = n.new('ShaderNodeMapRange'), n.new('ShaderNodeMath'), n.new('ShaderNodeLightPath'), n.new('ShaderNodeMath')
+    if seen is not None:                                             # strength x (seen for camera rays, 1 for the rest)
+        span, mul = n.new('ShaderNodeMapRange'), n.new('ShaderNodeMath')
         span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = 1.0, seen
-        mul.operation, mul.inputs[0].default_value, either.operation = 'MULTIPLY', strength, 'MAXIMUM'
-        l.new(ray.outputs['Is Camera Ray'], either.inputs[0]); l.new(ray.outputs['Is Glossy Ray'], either.inputs[1])
-        l.new(either.outputs[0], span.inputs['Value'])
+        mul.operation, mul.inputs[0].default_value = 'MULTIPLY', strength
+        l.new(n.new('ShaderNodeLightPath').outputs['Is Camera Ray'], span.inputs['Value'])
         l.new(span.outputs[0], mul.inputs[1]); l.new(mul.outputs[0], bg.inputs['Strength'])
         out = mul.inputs[0]
     if background is not None:
