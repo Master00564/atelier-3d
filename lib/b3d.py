@@ -655,13 +655,21 @@ def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 
 
 
 def frame(objs, direction=(0, -1, 0.25), lens=50.0, fill=0.8, aspect=16 / 9):
-    """(location, target) of a camera that sees objs from `direction` and makes them fill `fill` of the frame, for
-    any object size; feed it to camera(path=[(1, location)], target=[(1, target)], lens=lens)."""
+    """(location, target) of a camera that sees objs from `direction` (from the subject towards the camera) and makes
+    their bounding box fill `fill` of the frame width or height, whichever is reached first, for any size and shape;
+    feed it to camera(path=[(1, location)], target=[(1, target)], lens=lens)."""
     c, size = bounds(objs)
-    half = math.atan(18 / lens)                       # 36 mm sensor, horizontal half angle
-    half = min(half, math.atan(math.tan(half) / aspect))
-    dist = (size.length / 2) / (fill * math.tan(half))
-    return tuple(c + Vector(direction).normalized() * dist), tuple(c)
+    back = Vector(direction).normalized()
+    right = (-back).cross(Vector((0, 0, 1)))
+    right = right.normalized() if right.length > 1e-6 else Vector((1, 0, 0))
+    up = right.cross(-back)
+    corners = [c + Vector((sx * size.x, sy * size.y, sz * size.z)) / 2 for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
+    w = max(abs((p - c).dot(right)) for p in corners)
+    h = max(abs((p - c).dot(up)) for p in corners)
+    near = max((p - c).dot(back) for p in corners)   # the part of the box nearest the camera
+    tan_w = 18 / lens                                  # 36 mm sensor, horizontal
+    dist = near + max(w / (fill * tan_w), h / (fill * tan_w / aspect))
+    return tuple(c + back * dist), tuple(c)
 
 
 def camera(path, target, lens=24.0, shift_y=0.0, focus=None, fstop=4.0):

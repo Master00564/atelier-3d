@@ -24,14 +24,14 @@ b3d.rig('strips', [watch], power=1.2)
 
 # exploded view: the hands float towards the camera one after the other, the ring and the crown rise, then all close
 hands = [part[n] for n in ('pocket_watch_hand_hours', 'pocket_watch_hand_minutes', 'pocket_watch_hand_secondes')]
-b3d.explode(b3d.spread(hands, direction=(0, -1, 0), step=0.014)
-            + [(part['pocket_watch_ring'], (0, 0, 0.016)), (part['pocket_watch_button'], (0.004, 0, 0.012))],
+b3d.explode(b3d.spread(hands, direction=(0, -1, 0), step=0.022)
+            + [(part['pocket_watch_ring'], (0, 0, 0.018)), (part['pocket_watch_button'], (0, -0.006, 0.014))],
             out=(24, 60), back=(96, 132))
 b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 2 * math.pi, 0))], interp='LINEAR')
 b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-16))), (N // 2 + 1, (math.radians(-2), 0, math.radians(16))),
                                   (N + 1, (math.radians(4), 0, math.radians(-16)))])
 
-loc, aim = b3d.frame([watch], direction=(0, -1, 0.1), lens=85, fill=0.6)
+loc, aim = b3d.frame([watch], direction=(0.75, -1, 0.2), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
 dist = sum((a - b) ** 2 for a, b in zip(loc, aim)) ** 0.5
 b3d.camera(path=[(1, loc)], target=[(1, aim)], lens=85, focus=dist, fstop=4.0)
 s.glow(strength=0.35, threshold=0.9)
