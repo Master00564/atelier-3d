@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/dbg-f.py",
+ "nb_images": 144,
+ "images": "144",
+ "sortie": "images",
+ "largeur": 640,
+ "format": 1.7777777777777777,
+ "qualite": "essai",
+ "echantillons": 16,
+ "guidage": false,
+ "lots": 20,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796831212.506"
+}
