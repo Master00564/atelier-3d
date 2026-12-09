@@ -1,6 +1,6 @@
 {
  "job": "images-c18ec6f4",
- "envoye": "1796836927.114",
+ "envoye": "1796837239.593",
  "sortie": "images",
  "images_rendues": 5,
  "rendu": {
@@ -10,12 +10,13 @@
   "size": "1920x1080",
   "samples": 24,
   "machines": 5,
-  "s_par_image_median": 32.2,
-  "s_par_image_max": 41.0,
+  "s_par_image_median": 29.9,
+  "s_par_image_max": 49.7,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
    "hand_secondes_deg": 210.0,
+   "yaw_at_quarter_deg": 63.0,
    "size_m": [
     0.058,
     0.016,
@@ -27,7 +28,7 @@
  "planche": [
   "f001",
   "f019",
-  "f040",
+  "f061",
   "f121",
   "f139"
  ],
