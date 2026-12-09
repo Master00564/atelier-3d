@@ -1,22 +1,21 @@
 {
  "job": "images-c18ec6f4",
- "envoye": "1796823326.136",
+ "envoye": "1796836927.114",
  "sortie": "images",
- "images_rendues": 3,
+ "images_rendues": 5,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "1280x720",
+  "size": "1920x1080",
   "samples": 24,
-  "machines": 3,
-  "s_par_image_median": 12.2,
-  "s_par_image_max": 12.5,
+  "machines": 5,
+  "s_par_image_median": 32.2,
+  "s_par_image_max": 41.0,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
    "hand_secondes_deg": 210.0,
-   "crystal_radius_vs_case": 0.85,
    "size_m": [
     0.058,
     0.016,
@@ -27,16 +26,16 @@
  },
  "planche": [
   "f001",
-  "f037",
-  "f073"
+  "f019",
+  "f040",
+  "f121",
+  "f139"
  ],
  "jeux": [
-  1600,
-  960
+  1920
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.1,
-  "960": 0.0
+  "1920": 0.3
  }
 }
