@@ -1,6 +1,6 @@
 {
  "job": "villa-video",
- "envoye": "1796790156.204",
+ "envoye": "1796791604.534",
  "sortie": "video",
  "images_rendues": 144,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1920x1080",
   "samples": 24,
   "machines": 20,
-  "s_par_image_median": 99.6,
-  "s_par_image_max": 182.3,
+  "s_par_image_median": 101.0,
+  "s_par_image_max": 180.5,
   "notes": {
    "tree_size_m": [
     24.4,
@@ -55,10 +55,10 @@
   "f144"
  ],
  "psnr_db": {
-  "desktop.mp4": 35.404761,
-  "desktop.webm": 39.476429,
-  "mobile.mp4": 35.750638,
-  "mobile.webm": 38.402655
+  "desktop.mp4": 35.109584,
+  "desktop.webm": 39.898537,
+  "mobile.mp4": 35.682913,
+  "mobile.webm": 38.667579
  },
  "duree_s": 12.0,
  "video": "desktop.mp4",
@@ -68,9 +68,9 @@
  "video_mobile_webm": "mobile.webm",
  "poster_mobile": "poster-mobile.webp",
  "poids_mo": {
-  "desktop.mp4": 2.14,
-  "desktop.webm": 1.64,
-  "mobile.mp4": 0.64,
-  "mobile.webm": 0.46
+  "desktop.mp4": 2.22,
+  "desktop.webm": 1.79,
+  "mobile.mp4": 0.66,
+  "mobile.webm": 0.49
  }
 }
