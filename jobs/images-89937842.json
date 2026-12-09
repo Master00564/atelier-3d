@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/images-89937842.py",
+ "nb_images": 1,
+ "images": "1",
+ "sortie": "images",
+ "largeur": 640,
+ "format": 1.7777777777777777,
+ "qualite": "essai",
+ "echantillons": 1,
+ "guidage": false,
+ "lots": 20,
+ "fps_rendu": 12,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796823083.803"
+}
