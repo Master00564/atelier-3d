@@ -1,0 +1,54 @@
+{
+ "job": "montre-boucle",
+ "envoye": "1796786205.719",
+ "sortie": "boucle",
+ "images_rendues": 144,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - High Contrast",
+  "size": "1280x720",
+  "samples": 24,
+  "machines": 16,
+  "s_par_image_median": 31.5,
+  "s_par_image_max": 48.9,
+  "notes": {
+   "crystal_radius_vs_case": 0.85,
+   "parts": [
+    "pocket_watch_button",
+    "pocket_watch_frame",
+    "pocket_watch_hand_hours",
+    "pocket_watch_hand_minutes",
+    "pocket_watch_hand_secondes",
+    "pocket_watch_ring"
+   ]
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f014",
+  "f027",
+  "f040",
+  "f053",
+  "f066",
+  "f079",
+  "f092",
+  "f105",
+  "f118",
+  "f131",
+  "f144"
+ ],
+ "psnr_db": {
+  "boucle.mp4": 37.845697,
+  "boucle.webm": 42.950407
+ },
+ "duree_s": 6.0,
+ "video": "boucle.mp4",
+ "video_webm": "boucle.webm",
+ "poster": "poster.webp",
+ "poids_mo": {
+  "boucle.mp4": 0.38,
+  "boucle.webm": 0.28
+ }
+}
