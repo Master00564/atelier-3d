@@ -55,8 +55,8 @@ sea_obj.location = (-60, -60, -3.4)                                  # covers th
 seabed = b3d.box('seabed', (-60, -60, -6.0), (400, 400, 0.2), sand)  # sand under clear shallow water reads turquoise
 far_obj = b3d.disc('sea_far', (0, 0, -4.0), 5000.0, 0.02, sea_far, segments=64)   # flat water to the horizon
 rocks_far = b3d.pbr('aerial_rocks_02', scale=0.004)[0]
-mountains = b3d.terrain('mountains', (2000, 2400, -4.5), size=(3200, 1200), height=180, mat=rocks_far, rise=300, seed=7,
-                        segments=(160, 60), feature=600)   # 1.8 km away, ~5.7 deg up (frame top 9.8), azimuth 77 to 37: right of the sun (88)
+mountains = b3d.terrain('mountains', (300, 4200, -4.5), size=(3000, 1000), height=130, mat=rocks_far, rise=300, seed=7,
+                        segments=(160, 60), feature=600)   # a far coast ~4 km out, ridge ~2 deg: under the setting sun (2.5 deg), in the open sky
 rock = b3d.model('boulder_01', (0, 0, -60))
 shore = [(x, SHORE - random.uniform(0.3, 2.0)) for x in [-40 + 2.2 * k for k in range(46)]]
 shore += [(-40 - random.uniform(0.3, 2.0), y) for y in [SHORE + 2.2 * k for k in range(1, 37)]]
