@@ -1,6 +1,6 @@
 {
  "job": "archi-apercu",
- "envoye": "1796778144.619",
+ "envoye": "1796778437.443",
  "sortie": "images",
  "images_rendues": 6,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 6,
-  "s_par_image_median": 71.1,
-  "s_par_image_max": 77.2,
+  "s_par_image_median": 62.6,
+  "s_par_image_max": 94.7,
   "notes": {
    "glow_inputs": [
     "Image",
