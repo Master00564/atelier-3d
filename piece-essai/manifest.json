@@ -1,0 +1,32 @@
+{
+ "job": "piece-essai",
+ "envoye": "1796790184.803",
+ "sortie": "images",
+ "images_rendues": 3,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "640x360",
+  "samples": 1,
+  "machines": 3,
+  "s_par_image_median": 2.6,
+  "s_par_image_max": 5.5,
+  "notes": {},
+  "extensions": {}
+ },
+ "planche": [
+  "f001",
+  "f080",
+  "f160"
+ ],
+ "jeux": [
+  1600,
+  960
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.1,
+  "960": 0.1
+ }
+}
