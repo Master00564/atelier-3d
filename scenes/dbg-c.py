@@ -482,7 +482,7 @@ b3d.tint(shrub, saturation=0.75, vary=0.2)
 stones = [p for k in ('rock_moss_set_02', 'namaqualand_boulder_05', 'namaqualand_boulder_03') for p in b3d.parts(roots[k])]
 b3d.tint(stones, saturation=0.25, value=1.7, vary=0.2)           # pale limestone, as on that coast
 cypress = [b3d.plant('cypress', h, seed=k) for k, h in enumerate((9.0, 12.0, 15.0))]
-lav = b3d.plant('bush', 0.55, width=0.8, seed=5, leaf=(0.12, 0.115, 0.15))                 # lavender, grey-violet (more reads electric)
+lav = b3d.plant('bush', 0.55, width=0.8, seed=5, leaf=(0.13, 0.115, 0.135))                # lavender: grey, barely violet (dusk light turns it blue)
 box_bush = b3d.plant('bush', 0.9, width=1.1, seed=6, leaf=(0.025, 0.055, 0.02))           # clipped box
 s.note('olive_size_m', [round(v, 1) for v in b3d.bounds([olive])[1]])
 s.note('stones', len(stones))
@@ -497,7 +497,7 @@ for k, (x, y, sc) in enumerate(olives):
 for x, y, sc in cypresses:
     growing.append((b3d.instance(rnd.choice(cypress), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=sc), sweep_at(x) + rnd.uniform(0, 4), 'grow'))
 for x, y in shrubs:
-    growing.append((b3d.instance(rnd.choice(shrub), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.45, 0.85)),
+    growing.append((b3d.instance(rnd.choice(shrub), (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.6, 1.1)),
                     sweep_at(x) + 4, 'grow'))
 for x, y in lavender:
     growing.append((b3d.instance(lav, (x, y, ground_z(x, y)), turn=rnd.uniform(0, 360), scale=rnd.uniform(0.85, 1.15)), sweep_at(x) + 6, 'grow'))
