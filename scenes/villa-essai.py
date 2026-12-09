@@ -49,7 +49,7 @@ b3d.wear([lawn, meadow], breakup=0.15, patches=0.18)                    # no vis
 # ---------------------------------------------------------------- site: a lawn plateau on the shore, cliff, sea to the horizon
 plateau = b3d.box('lawn', (40, SHORE + 85, -0.05), (160, 170, 0.1), lawn)          # a headland: sea in front and on the left
 cliff_wall = b3d.box('cliff', (40, SHORE + 84.6, -1.75), (160.5, 170, 3.3), cliff)
-hills = b3d.terrain('hills', (60, 150, -0.3), size=(140, 240), height=35, mat=meadow, rise=70, seed=2)   # right and behind only: the sun sets over open sea
+hills = b3d.terrain('hills', (60, 150, -0.3), size=(140, 240), height=20, mat=meadow, rise=70, seed=2)   # right and behind only: the sun sets over open sea
 sea_obj = b3d.ocean(size=400, z=-3.4, frames=N, waves=0.5, mat=sea)
 sea_obj.location = (-60, -60, -3.4)                                  # covers the front and the bay on the left
 seabed = b3d.box('seabed', (-60, -60, -9.0), (400, 400, 0.2), sand)  # sand under clear water reads turquoise
@@ -165,8 +165,8 @@ b3d.key(pool_light.data, 'energy', [(1, 0), (104, 0), (128, 400)])
 # ---------------------------------------------------------------- camera (plan from above -> drone view from the sea), post
 house = volumes[:-len(dock + stairs)]
 start, aim = b3d.frame(house, direction=(-0.3, -1, 1.9), lens=35, fill=0.62)
-end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.33), lens=35, fill=0.6)   # 18 deg above, further back: sea in the foreground
-b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35, shift_y=0.1)   # +6 deg: horizon ~13 % from the top
+end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.22), lens=35, fill=0.5)   # 12 deg up, ~51 m away: horizon ~13 % from the top, sea below
+b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35)
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
 s.glow(strength=0.25, threshold=1.5)
