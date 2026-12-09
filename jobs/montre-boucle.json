@@ -1,0 +1,16 @@
+{
+ "scene": "scenes/montre-boucle.py",
+ "nb_images": 144,
+ "images": "all",
+ "sortie": "boucle",
+ "largeur": 1280,
+ "format": 1.7777777777777777,
+ "qualite": "haute",
+ "echantillons": 24,
+ "guidage": false,
+ "lots": 16,
+ "fps_rendu": 24,
+ "fps": 24,
+ "extensions": [],
+ "envoye": "1796786205.719"
+}
