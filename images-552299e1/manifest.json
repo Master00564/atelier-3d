@@ -1,0 +1,37 @@
+{
+ "job": "images-552299e1",
+ "envoye": "1796841574.617",
+ "sortie": "images",
+ "images_rendues": 1,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - High Contrast",
+  "size": "1600x900",
+  "samples": 24,
+  "machines": 1,
+  "s_par_image_median": 58.2,
+  "s_par_image_max": 58.2,
+  "notes": {
+   "principled_inputs": [
+    "Transmission Weight",
+    "Transmission Dispersion Scale",
+    "Transmission Dispersion Abbe Number"
+   ],
+   "beads": 3750
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f001"
+ ],
+ "jeux": [
+  1600,
+  960
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.2,
+  "960": 0.1
+ }
+}
