@@ -151,13 +151,38 @@ class Scene:
         _REPORT['notes'][f'{name}.glb'] = f'{os.path.getsize(path) / 1e6:.2f} MB'
         return path
 
+    def _post(self):
+        """The compositor chain (5.x node group API): returns (tree, render layers node, output node); effects insert
+        themselves before the output, so glow() and haze() stack in call order."""
+        if not getattr(self, '_tree', None):
+            tree = bpy.data.node_groups.new('b3d_post', 'CompositorNodeTree')
+            self.sc.compositing_node_group = tree
+            tree.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+            rl, out = tree.nodes.new('CompositorNodeRLayers'), tree.nodes.new('NodeGroupOutput')
+            tree.links.new(rl.outputs['Image'], out.inputs['Image'])
+            self._tree = (tree, rl, out)
+        return self._tree
+
+    def haze(self, color=(0.85, 0.75, 0.65), start=20.0, depth=200.0, amount=0.5):
+        """Aerial perspective: far things fade towards `color` (mist pass, metres from the camera). The cheap,
+        controllable alternative to a volumetric world."""
+        tree, rl, out = self._post()
+        self.sc.view_layers[0].use_pass_mist = True
+        ms = self.sc.world.mist_settings
+        ms.start, ms.depth, ms.falloff = start, depth, 'QUADRATIC'
+        last = out.inputs['Image'].links[0].from_socket
+        mul, mix = tree.nodes.new('ShaderNodeMath'), tree.nodes.new('ShaderNodeMix')
+        mul.operation, mul.inputs[1].default_value = 'MULTIPLY', amount
+        mix.data_type, mix.inputs[7].default_value = 'RGBA', (*color[:3], 1)
+        tree.links.new(rl.outputs['Mist'], mul.inputs[0]); tree.links.new(mul.outputs[0], mix.inputs['Factor'])
+        tree.links.new(last, mix.inputs[6]); tree.links.new(mix.outputs[2], out.inputs['Image'])
+        return mul.inputs[1]   # the amount, keyable (no haze on a dark void, haze once the sky shows)
+
     def glow(self, strength=0.4, threshold=1.0, size=0.5):
         """Bloom around the brightest parts (highlights on metal, lit windows), in the compositor (5.x node group API)."""
-        sc = self.sc
-        tree = bpy.data.node_groups.new('b3d_post', 'CompositorNodeTree')
-        sc.compositing_node_group = tree
-        tree.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
-        rl, g, out = tree.nodes.new('CompositorNodeRLayers'), tree.nodes.new('CompositorNodeGlare'), tree.nodes.new('NodeGroupOutput')
+        tree, rl, out = self._post()
+        g = tree.nodes.new('CompositorNodeGlare')
+        last = out.inputs['Image'].links[0].from_socket
         done = []
         for name, value in (('Type', 'Bloom'), ('Quality', 'High'), ('Strength', strength), ('Threshold', threshold), ('Size', size)):
             if name in g.inputs:
@@ -169,15 +194,23 @@ class Scene:
         for attr, value in (('glare_type', 'BLOOM'), ('quality', 'HIGH')):   # older property form
             if attr not in [d.lower() for d in done] and hasattr(g, attr):
                 setattr(g, attr, value)
-        tree.links.new(rl.outputs['Image'], g.inputs['Image'])
+        tree.links.new(last, g.inputs['Image'])
         tree.links.new(g.outputs['Image'], out.inputs['Image'])
         _REPORT['notes']['glow_inputs'] = [i.name for i in g.inputs]
 
-    def lines(self, color=(1, 1, 1), thickness=1.2, alpha=None):
-        """Freestyle outlines (silhouettes, creases, borders): the architect's-model look. alpha: [(frame, 0..1)] to fade."""
+    def lines(self, color=(1, 1, 1), thickness=1.2, alpha=None, exclude=()):
+        """Freestyle outlines (silhouettes, creases, borders): the architect's-model look. alpha: [(frame, 0..1)] to fade;
+        exclude: objects that get no lines (a sea, a sky dome, a ground that would draw the horizon)."""
         self.sc.render.use_freestyle = True
         fs = self.sc.view_layers[0].freestyle_settings
-        ls = (fs.linesets[0] if len(fs.linesets) else fs.linesets.new('b3d')).linestyle
+        lineset = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('b3d')
+        if exclude:
+            col = bpy.data.collections.new('b3d_no_lines')
+            self.sc.collection.children.link(col)
+            for o in exclude:
+                col.objects.link(o)
+            lineset.select_by_collection, lineset.collection, lineset.collection_negation = True, col, 'EXCLUSIVE'
+        ls = lineset.linestyle
         ls.color, ls.thickness = color[:3], thickness
         if alpha:
             key(ls, 'alpha', alpha)
@@ -386,6 +419,88 @@ def model(ident, location, turn=0.0, res='1k'):
             o.parent = root
     root.rotation_euler.z = math.radians(turn)
     return root
+
+
+def bevel(objs, width=0.01, segments=3):
+    """Rounds every edge a little, as real edges are: highlights run along them and boxes stop looking like CG.
+    Width in metres (1 cm walls and slabs, 2-3 mm furniture and objects); harden_normals keeps flat faces flat."""
+    for o in objs:
+        if o.type != 'MESH':
+            continue
+        m = o.modifiers.new('bevel', 'BEVEL')
+        m.width, m.segments, m.limit_method, m.harden_normals = width, segments, 'ANGLE', True
+        for p in o.data.polygons:
+            p.use_smooth = True
+
+
+def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, cols=2, rows=1, mat=None, glass=None, sill=None):
+    """A window or glazed door on a wall, centred on parent_center (on the wall's outer face): frame, mullions and
+    transoms (cols x rows panes), a glass pane, an optional sill. facing: the wall's outside direction ('-y', '+y',
+    '-x', '+x'). Returns the empty holding the parts (key or move it as one)."""
+    root = empty('window', parent_center)
+    root.rotation_euler.z = {'-y': 0, '+y': math.pi, '+x': math.pi / 2, '-x': -math.pi / 2}[facing]
+    parts = []
+    w, h, f = width, height, frame
+    bars = [(0, (h - f) / 2, w, f), (0, -(h - f) / 2, w, f), (-(w - f) / 2, 0, f, h), ((w - f) / 2, 0, f, h)]
+    bars += [(-w / 2 + k * w / cols, 0, f * 0.7, h - 2 * f) for k in range(1, cols)]
+    bars += [(0, -h / 2 + k * h / rows, w - 2 * f, f * 0.7) for k in range(1, rows)]
+    for x, z, sx, sz in bars:
+        parts.append(box('frame', (x, -depth / 2, z), (sx, depth, sz), mat))
+    parts.append(box('glass', (0, -depth / 2, 0), (w - 2 * f, 0.012, h - 2 * f), glass))
+    if sill:
+        parts.append(box('sill', (0, -depth - 0.03, -h / 2 - 0.02), (w + 0.1, 0.12, 0.04), sill))
+    for o in parts:
+        o.parent = root
+    return root
+
+
+def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False):
+    """Scatters instances of `source` (one object, e.g. the mesh of a grass model) over `surface` with geometry nodes:
+    density per square metre, random turn and size. Instances cost almost nothing to render: grass, pebbles, flowers,
+    tiles, trees. The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
+    g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
+    g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
+    g.interface.new_socket(name='Geometry', in_out='OUTPUT', socket_type='NodeSocketGeometry')
+    n, l = g.nodes, g.links
+    gi, go = n.new('NodeGroupInput'), n.new('NodeGroupOutput')
+    dist, inst, info = n.new('GeometryNodeDistributePointsOnFaces'), n.new('GeometryNodeInstanceOnPoints'), n.new('GeometryNodeObjectInfo')
+    rot, size, join = n.new('FunctionNodeRandomValue'), n.new('FunctionNodeRandomValue'), n.new('GeometryNodeJoinGeometry')
+    dist.inputs['Density'].default_value, dist.inputs['Seed'].default_value = density, seed
+    info.inputs['Object'].default_value, info.inputs['As Instance'].default_value = source, True
+    rot.data_type, size.data_type = 'FLOAT_VECTOR', 'FLOAT'
+    rot.inputs['Max'].default_value = (0, 0, 2 * math.pi)            # vector Max (first 'Max' socket is the vector one)
+    size.inputs[2].default_value, size.inputs[3].default_value = scale   # float Min, Max
+    l.new(gi.outputs['Geometry'], dist.inputs['Mesh'])
+    l.new(dist.outputs['Points'], inst.inputs['Points'])
+    l.new(info.outputs['Geometry'], inst.inputs['Instance'])
+    l.new(rot.outputs[0], inst.inputs['Rotation'])
+    l.new(size.outputs[1], inst.inputs['Scale'])
+    if align:
+        l.new(dist.outputs['Rotation'], inst.inputs['Rotation'])
+    l.new(gi.outputs['Geometry'], join.inputs['Geometry'])
+    l.new(inst.outputs['Instances'], join.inputs['Geometry'])
+    l.new(join.outputs['Geometry'], go.inputs['Geometry'])
+    mod = surface.modifiers.new('scatter', 'NODES')
+    mod.node_group = g
+    return dist.inputs['Density']   # key it from 0 to make the cover grow in
+
+
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12):
+    """An animated sea (Ocean modifier, generated grid): spatial size in metres, waves = wave scale; its time runs at
+    constant speed over the frames. Give it a water material (preset('glass', rgba=..., name='sea') with IOR 1.33)."""
+    me = bpy.data.meshes.new('ocean')
+    ob = bpy.data.objects.new('ocean', me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = (0, 0, z)
+    m = ob.modifiers.new('ocean', 'OCEAN')
+    m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
+    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
+    key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
+    if mat:
+        me.materials.append(mat)
+    for p in me.polygons:
+        p.use_smooth = True
+    return ob
 
 
 def instance(root, location, turn=0.0, scale=1.0):
@@ -628,13 +743,24 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None):
     l.new(env.outputs['Color'], tint.inputs[6]); l.new(tint.outputs[2], bg.inputs['Color'])
     bg.inputs['Strength'].default_value = strength
     if background is not None:
-        out = next(x for x in n if x.type == 'OUTPUT_WORLD')
-        flat, path, mix = n.new('ShaderNodeBackground'), n.new('ShaderNodeLightPath'), n.new('ShaderNodeMixShader')
-        flat.inputs['Color'].default_value = (*background[:3], 1)
-        l.new(path.outputs['Is Camera Ray'], mix.inputs['Fac'])
-        l.new(bg.outputs['Background'], mix.inputs[1]); l.new(flat.outputs['Background'], mix.inputs[2])
-        l.new(mix.outputs[0], out.inputs['Surface'])
+        void(background)
     return bg.inputs['Strength'], tint.inputs[7]
+
+
+def void(color=(0, 0, 0), amount=1.0):
+    """The camera sees a flat colour instead of the sky, while light and reflections still come from the world (HDRI).
+    Returns the `amount` socket (1 = flat colour, 0 = the sky): key it to open a dark void onto the real sky."""
+    w = bpy.context.scene.world
+    n, l = w.node_tree.nodes, w.node_tree.links
+    out = next(x for x in n if x.type == 'OUTPUT_WORLD')
+    sky = out.inputs['Surface'].links[0].from_socket
+    flat, path, mul, mix = n.new('ShaderNodeBackground'), n.new('ShaderNodeLightPath'), n.new('ShaderNodeMath'), n.new('ShaderNodeMixShader')
+    flat.inputs['Color'].default_value = (*color[:3], 1)
+    mul.operation, mul.inputs[1].default_value = 'MULTIPLY', amount
+    l.new(path.outputs['Is Camera Ray'], mul.inputs[0]); l.new(mul.outputs[0], mix.inputs['Fac'])
+    l.new(sky, mix.inputs[1]); l.new(flat.outputs['Background'], mix.inputs[2])
+    l.new(mix.outputs[0], out.inputs['Surface'])
+    return mul.inputs[1]
 
 
 def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
@@ -662,11 +788,13 @@ def rig(kind, objs, power=1.0, warm=(1.0, 0.85, 0.7)):
 
 
 def light(kind, location=(0, 0, 3), rotation=(0, 0, 0), energy=100.0, color=(1, 1, 1), size=0.5, camera_visible=False, target=None,
-          portal=False, size_y=None):
+          portal=False, size_y=None, kelvin=None):
     """kind: SUN, AREA, POINT, SPOT; rotation in degrees, or `target` (x, y, z) to aim at.
     portal=True (AREA only): emits nothing, tells Cycles where the sky (HDRI) comes in: put one over each window or
     door of an interior, as big as the opening, facing in; less noise for the same samples (no effect outdoors)."""
     d = bpy.data.lights.new(kind.lower(), kind)
+    if kelvin:   # real sources: candle 1850, tungsten 2700, warm LED 3000, neutral 4000, noon sun 5600, overcast 7000
+        d.use_temperature, d.temperature = True, kelvin
     if kind == 'AREA' and size_y:
         d.shape, d.size_y = 'RECTANGLE', size_y
     if portal:
