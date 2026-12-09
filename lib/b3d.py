@@ -681,9 +681,9 @@ def _leaf_material(name, rgb, dark=1.0):
     if (name, rgb, dark) in _LEAVES:
         return _LEAVES[(name, rgb, dark)]
     m, n, l, p = _material(name)
-    co, vor, nz = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeTexVoronoi'), n.new('ShaderNodeTexNoise')
-    vor.inputs['Scale'].default_value, nz.inputs['Scale'].default_value = 7.0, 1.2   # leaf clusters, light patches
-    l.new(co.outputs['Object'], vor.inputs['Vector']); l.new(co.outputs['Object'], nz.inputs['Vector'])
+    co, nz = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeTexNoise')
+    nz.inputs['Scale'].default_value = 1.2                                                  # light patches
+    l.new(co.outputs['Object'], nz.inputs['Vector'])
     mix, hs, span = n.new('ShaderNodeMix'), n.new('ShaderNodeHueSaturation'), n.new('ShaderNodeMapRange')
     mix.data_type = 'RGBA'
     mix.inputs[6].default_value = (*(c * 0.55 * dark for c in rgb), 1)
@@ -692,72 +692,91 @@ def _leaf_material(name, rgb, dark=1.0):
     span.inputs['To Min'].default_value, span.inputs['To Max'].default_value = 0.75, 1.25    # each copy its own green
     l.new(n.new('ShaderNodeObjectInfo').outputs['Random'], span.inputs['Value'])
     l.new(mix.outputs[2], hs.inputs['Color']); l.new(span.outputs[0], hs.inputs['Value']); l.new(hs.outputs['Color'], p.inputs['Base Color'])
-    bump = n.new('ShaderNodeBump')
-    bump.inputs['Strength'].default_value = 0.7
-    l.new(vor.outputs['Distance'], bump.inputs['Height']); l.new(bump.outputs['Normal'], p.inputs['Normal'])
-    p.inputs['Roughness'].default_value = 0.65 if dark == 1.0 else 0.95
+    p.inputs['Roughness'].default_value = 0.6 if dark == 1.0 else 0.95
+    if dark == 1.0:                                   # leaves let light through: lit from behind they glow, not blacken
+        thin, both = n.new('ShaderNodeBsdfTranslucent'), n.new('ShaderNodeMixShader')
+        both.inputs['Fac'].default_value = 0.3
+        l.new(hs.outputs['Color'], thin.inputs['Color']); l.new(p.outputs[0], both.inputs[1]); l.new(thin.outputs[0], both.inputs[2])
+        l.new(both.outputs[0], next(x for x in n if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     _LEAVES[(name, rgb, dark)] = m
     return m
 
 
-def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None):
-    """A tree or shrub built from leaf clumps, nothing to download (5 to 40 k triangles): 'cypress' (the Mediterranean
-    column: a tall spindle with a sharp top, the verticals of a southern garden), 'bush' (a rounded shrub: box, laurel,
-    lavender, a hedge when copies stand in a row). width: default height / 5.5 for a cypress, height x 1.3 for a bush.
-    leaf: (r, g, b) of the foliage (default deep cypress green or shrub green). A dark core stops light leaking between
-    clumps; colour varies from core to tips and per copy. Returns one mesh, foot at the origin, parked out of shot
-    (z = -500): copies with instance() share it, so hundreds cost one."""
-    import bmesh
+def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None):
+    """A plant built from pointed leaf tufts, nothing to download (10 to 60 k triangles): 'cypress' (the Mediterranean
+    column: sprays rising like flames round a tall spindle), 'bush' (box, laurel, a hedge when copies stand in a row:
+    sprays facing out), 'spike' (lavender, rosemary, grasses: upright stems in a fan; bloom = (r, g, b) of their upper
+    third). width: default height / 6.5, x 1.3, x 1.2. leaf: (r, g, b) of the foliage. A dark core stops light leaking
+    through; colour varies inside a plant and per copy. Returns one mesh, foot at the origin, parked out of shot
+    (z = -500): copies with instance() share it, so hundreds cost one. Near the camera prefer a scanned model().
+    Round clumps instead of tufts read as stacked balls (blind jury, 09/12/2026)."""
     rnd = random.Random(seed)
-    cyp = kind == 'cypress'
-    w = width or (height / 5.5 if cyp else height * 1.3)
-    foot = 0.05 * height if cyp else 0.0
-    tall = height - foot
-    def radius(t):                                    # 0 = foot of the foliage, 1 = top
+    w = width or height * {'cypress': 1 / 6.5, 'bush': 1.3, 'spike': 1.2}[kind]
+    verts, faces, slots = [], [], []
+
+    def tuft(foot, way, length, thick, slot):
+        """A long four-sided diamond: foot, belly at 40 %, tip."""
+        way = way.normalized()
+        side = way.cross(Vector((0.3, 0.9, 0.2))).normalized() * thick
+        other, belly, k = way.cross(side), foot + way * length * 0.4, len(verts)
+        verts.extend([foot, belly + side, belly + other, belly - side, belly - other, foot + way * length])
+        for a in range(4):
+            b = (a + 1) % 4
+            faces.extend([(k, k + 1 + b, k + 1 + a), (k + 5, k + 1 + a, k + 1 + b)])
+            slots.extend([slot, slot])
+
+    jitter = lambda s: Vector((rnd.gauss(0, s), rnd.gauss(0, s), rnd.gauss(0, s)))
+    if kind == 'spike':
+        for _ in range(170):
+            a, d = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
+            out = Vector((math.cos(a), math.sin(a), 0))
+            way = (Vector((0, 0, 1)) + out * 0.55 * d + jitter(0.06)).normalized()
+            foot, ln = out * d * w * 0.22, height * rnd.uniform(0.75, 1.05)
+            tuft(foot, way, ln * 0.72, height * 0.016, 0)
+            tuft(foot + way * ln * 0.62, way, ln * 0.4, height * 0.03, 2)
+    else:
+        cyp = kind == 'cypress'
+        foot = 0.04 * height if cyp else 0.0
+        tall = height - foot
+        wob = [rnd.uniform(0, 2 * math.pi) for _ in range(3)]
+
+        def radius(t, a):                             # t: 0 = foot of the foliage, 1 = top; a: the lumps of a real crown
+            lumps = 1 + 0.10 * math.sin(3 * a + 7 * t + wob[0]) + 0.07 * math.sin(5 * a - 13 * t + wob[1])
+            if cyp:
+                return w / 2 * lumps * math.sin(math.pi * min(max(t, 0.01), 0.995) ** 0.6) ** 0.65 * (1 - 0.35 * t)
+            return w / 2 * lumps * math.sin(math.pi * (0.22 + 0.76 * t)) ** 0.6
+
+        ring, rows = 12, 18                           # the core: a solid of revolution at 78 % of the radius
+        for r_ in range(rows + 1):
+            for c_ in range(ring):
+                a = 2 * math.pi * c_ / ring
+                r = 0.78 * radius(r_ / rows, a) if r_ < rows else 0.0
+                verts.append(Vector((r * math.cos(a), r * math.sin(a), foot + tall * 0.96 * r_ / rows)))
+        for r_ in range(rows):
+            for c_ in range(ring):
+                b = (c_ + 1) % ring
+                faces.append((r_ * ring + c_, r_ * ring + b, (r_ + 1) * ring + b, (r_ + 1) * ring + c_))
+                slots.append(1)
+        n, made = 3600 if cyp else 1100, 0
+        ln = 0.055 * height if cyp else 0.2 * height
+        while made < n:
+            t, a = rnd.random(), rnd.uniform(0, 2 * math.pi)
+            r = radius(t, a)
+            if rnd.random() > r / (w / 2) + 0.04:     # fewer where the outline is thin (top, foot)
+                continue
+            out = Vector((math.cos(a), math.sin(a), 0))
+            way = Vector((0, 0, 1)) + out * 0.32 + jitter(0.13) if cyp else out + Vector((0, 0, 1.6 * t)) + jitter(0.35)
+            tuft(out * r * rnd.uniform(0.7, 0.96) + Vector((0, 0, foot + t * tall * 0.95)), way, ln * rnd.uniform(0.6, 1.25),
+                 ln * rnd.uniform(0.09, 0.16), 0)
+            made += 1
         if cyp:
-            return w / 2 * math.sin(math.pi * min(t, 0.999) ** 0.65) ** 0.7 * (1 - 0.3 * t)   # widest a third up
-        return w / 2 * math.sin(math.pi * min(max(t, 0.03), 0.97)) ** 0.5
-    bm = bmesh.new()
-    ring, rows = 10, 16                               # the core: a solid of revolution at 80 % of the radius
-    bottom = bm.verts.new((0, 0, foot))
-    rings = [[bm.verts.new((0.8 * radius(j / rows) * math.cos(2 * math.pi * i / ring), 0.8 * radius(j / rows) * math.sin(2 * math.pi * i / ring),
-                            foot + tall * j / rows)) for i in range(ring)] for j in range(1, rows)]
-    top = bm.verts.new((0, 0, foot + tall))
-    core = [bm.faces.new((bottom, rings[0][(i + 1) % ring], rings[0][i])) for i in range(ring)]
-    core += [bm.faces.new((a[i], a[(i + 1) % ring], b[(i + 1) % ring], b[i])) for a, b in zip(rings, rings[1:]) for i in range(ring)]
-    core += [bm.faces.new((rings[-1][i], rings[-1][(i + 1) % ring], top)) for i in range(ring)]
-    cr = max(w * (0.17 if cyp else 0.2), 0.06)        # clump radius
-    side = sum(2 * math.pi * radius((i + 0.5) / 50) * tall / 50 for i in range(50))
-    want, made = int(2.2 * side / (math.pi * cr * cr)), 0
-    while made < want:
-        t = rnd.random()
-        r = radius(t)
-        if rnd.random() > r / (w / 2) + 0.05:         # fewer clumps where the outline is thin (top, foot)
-            continue
-        a, d = rnd.uniform(0, 2 * math.pi), r * rnd.uniform(0.72, 1.0)
-        s = cr * rnd.uniform(0.65, 1.2) * (0.6 + 0.4 * r / (w / 2))
-        res = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=s, matrix=Matrix.Translation(   # 80 faces (1 = 20: faceted)
-            (d * math.cos(a), d * math.sin(a), foot + t * tall)) @ Matrix.Diagonal((1, 1, 0.85, 1)))
-        for v in res['verts']:
-            v.co += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * 0.22 * s
-        made += 1
-    trunk = []
-    if cyp:
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.05 * w, radius2=0.03 * w, depth=foot + 0.2 * tall,
-                                    matrix=Matrix.Translation((0, 0, (foot + 0.2 * tall) / 2)))
-        trunk = list({f for v in res['verts'] for f in v.link_faces})
-    for f in bm.faces:
-        f.smooth = True
-    for f in core:
-        f.material_index = 1
-    for f in trunk:
-        f.material_index = 2
+            tuft(Vector((0, 0, -0.05)), Vector((0, 0, 1)), 0.5 * height, 0.06 * w, 3)
     me = bpy.data.meshes.new(kind)
-    bm.to_mesh(me)
-    bm.free()
-    rgb = tuple(leaf or ((0.022, 0.05, 0.02) if cyp else (0.04, 0.075, 0.028)))
+    me.from_pydata([tuple(v) for v in verts], [], faces)
+    me.polygons.foreach_set('material_index', slots)
+    rgb = tuple(leaf or {'cypress': (0.035, 0.07, 0.028), 'bush': (0.05, 0.09, 0.032), 'spike': (0.13, 0.16, 0.10)}[kind])
     for m in (_leaf_material(f'{kind}_leaves', rgb), _leaf_material(f'{kind}_core', rgb, dark=0.3),
-              color('bark', (0.07, 0.05, 0.035, 1), rough=0.9)):
+              _leaf_material(f'{kind}_bloom', tuple(bloom or rgb)), color('bark', (0.07, 0.05, 0.035, 1), rough=0.9)):
         me.materials.append(m)
     ob = bpy.data.objects.new(kind, me)
     bpy.context.scene.collection.objects.link(ob)
