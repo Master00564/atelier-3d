@@ -240,7 +240,6 @@ class Scene:
             c.sample_clamp_indirect, c.blur_glossy = 10.0, 0.5             # fireflies: clamp bright bounces, soften glossy paths
             c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 8, 3, 3, 6   # manual: enough for animation
             c.caustics_reflective = c.caustics_refractive = False           # caustics: noise for little gain
-            r.use_persistent_data = True                                    # keep the scene between the frames of one lot
             prefs, gpu = bpy.context.preferences.addons['cycles'].preferences, False
             for t in ('OPTIX', 'CUDA', 'HIP', 'ONEAPI', 'METAL'):
                 try:
@@ -573,10 +572,10 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     return amount.outputs[0]   # key its default_value from 0 to make the cover grow in
 
 
-def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100)):
+def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0, seed=0, segments=(200, 100), feature=90.0):
     """Hills: a grid lifted by fractal noise, flat along its front (-y), left and right edges and rising over `rise`
     metres inside them, so it sits behind a subject on flat ground without a cut edge (turn the object for another side).
-    Put trees on it with scatter()."""
+    feature: width of the bumps in metres (90 hills, 600 for a mountain range kilometres away). Trees: scatter()."""
     import bmesh
     from mathutils import noise
     me, bm = bpy.data.meshes.new(name), bmesh.new()
@@ -586,7 +585,7 @@ def terrain(name, center, size=(400.0, 200.0), height=25.0, mat=None, rise=60.0,
     for v in bm.verts:
         x, y = v.co.x / half * sx / 2, v.co.y / half * sy / 2
         t = min(max(min(y + sy / 2, x + sx / 2, sx / 2 - x) / rise, 0.0), 1.0)
-        n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / 90.0, 1.0, 2.0, 5)
+        n = noise.fractal(Vector((center[0] + x, center[1] + y, seed * 37.0)) / feature, 1.0, 2.0, 5)
         v.co = (x, y, height * t * t * (3 - 2 * t) * min(max(0.55 + 0.6 * n, 0.0), 1.4))
     bm.to_mesh(me)
     bm.free()
@@ -1043,10 +1042,15 @@ def frame(objs, direction=(0, -1, 0.25), lens=50.0, fill=0.8, aspect=16 / 9):
 
 
 def camera(path, target, lens=24.0, shift_y=0.0, focus=None, fstop=4.0):
-    """A camera that travels along `path` [(frame, (x,y,z)), ...] looking at `target` [(frame, (x,y,z)), ...], eased."""
+    """A camera that travels along `path` [(frame, (x,y,z)), ...] looking at `target` [(frame, (x,y,z)), ...], eased.
+    focus: a distance in metres, or an object the focus follows while the camera moves (depth of field at `fstop`)."""
     cam = bpy.data.cameras.new('cam'); cam.lens, cam.shift_y = lens, shift_y
     if focus:
-        cam.dof.use_dof, cam.dof.focus_distance, cam.dof.aperture_fstop = True, focus, fstop
+        cam.dof.use_dof, cam.dof.aperture_fstop = True, fstop
+        if isinstance(focus, bpy.types.Object):
+            cam.dof.focus_object = focus
+        else:
+            cam.dof.focus_distance = focus
     co = bpy.data.objects.new('cam', cam); bpy.context.scene.collection.objects.link(co)
     aim = empty('aim')
     co.constraints.new('TRACK_TO').target = aim
