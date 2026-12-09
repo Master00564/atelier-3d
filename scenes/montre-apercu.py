@@ -60,7 +60,7 @@ bpy.context.view_layer.update()
 dial = (watch.matrix_world.to_3x3() @ Vector((0, -1, 0))).normalized()
 mirror = -view.reflect(dial)                                # where a light must be for the crystal to show it to the camera
 d = 1.5 * size.length
-b3d.light('AREA', centre + mirror * d, energy=40 * d * d, size=0.08 * d, size_y=1.2 * d, target=tuple(centre))   # glint: slides across with the sway
+b3d.light('AREA', centre + mirror * d, energy=6 * d * d, size=0.08 * d, size_y=1.2 * d, target=tuple(centre))    # glint, L = P / (pi A) ~ 20: x 4 % glass = white
 s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v.x for v in case)) / 2), 2))
 
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=85, fill=0.78)   # three-quarter: the depth of the explosion reads
