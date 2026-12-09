@@ -1,6 +1,6 @@
 {
  "job": "boucle-c18ec6f4",
- "envoye": "1796823965.524",
+ "envoye": "1796824258.773",
  "sortie": "boucle",
  "images_rendues": 144,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1280x720",
   "samples": 24,
   "machines": 20,
-  "s_par_image_median": 16.0,
-  "s_par_image_max": 26.6,
+  "s_par_image_median": 15.5,
+  "s_par_image_max": 26.2,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
@@ -40,8 +40,8 @@
   "f144"
  ],
  "psnr_db": {
-  "boucle.mp4": 39.855358,
-  "boucle.webm": 41.519269
+  "boucle.mp4": 39.859256,
+  "boucle.webm": 41.49946
  },
  "duree_s": 6.0,
  "video": "boucle.mp4",
@@ -49,6 +49,6 @@
  "poster": "poster.webp",
  "poids_mo": {
   "boucle.mp4": 0.31,
-  "boucle.webm": 0.23
+  "boucle.webm": 0.24
  }
 }
