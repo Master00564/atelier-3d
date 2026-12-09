@@ -1,17 +1,17 @@
 {
  "job": "images-89937842",
- "envoye": "1796823267.626",
+ "envoye": "1796823391.943",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "640x360",
-  "samples": 1,
+  "size": "1600x900",
+  "samples": 128,
   "machines": 1,
-  "s_par_image_median": 3.3,
-  "s_par_image_max": 3.3,
+  "s_par_image_median": 69.0,
+  "s_par_image_max": 69.0,
   "notes": {
    "pieces": 267,
    "candidates": 42,
