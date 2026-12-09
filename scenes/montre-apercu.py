@@ -41,8 +41,8 @@ radius = (max(v.x for v in case) - min(v.x for v in case)) / 2 * 0.85
 crystal = b3d.disc('crystal', (0, 0, 0), radius, radius * 0.02, b3d.preset('window', name='crystal'))
 crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - radius * 0.02, pivot.z), (math.radians(90), 0, 0)
 
-# exploded view: the crystal leaves first, the hands follow one after the other, the ring and the crown rise, all close
-b3d.explode([(crystal, (0, -0.05, 0))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
+# exploded view: the crystal lifts away (parallel: no grazing glare), the hands follow, the ring and the crown rise, all close
+b3d.explode([(crystal, (0, -0.012, 0.045))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
             + [(part['pocket_watch_ring'], (0, 0, 0.018)), (part['pocket_watch_button'], (0, -0.006, 0.014))],
             out=(24, 60), back=(96, 132))
 b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 2 * math.pi, 0))], interp='LINEAR')
