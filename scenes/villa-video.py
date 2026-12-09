@@ -49,11 +49,14 @@ b3d.wear([lawn, meadow], breakup=0.15, patches=0.18)                    # no vis
 # ---------------------------------------------------------------- site: a lawn plateau on the shore, cliff, sea to the horizon
 plateau = b3d.box('lawn', (40, SHORE + 85, -0.05), (160, 170, 0.1), lawn)          # a headland: sea in front and on the left
 cliff_wall = b3d.box('cliff', (40, SHORE + 84.6, -1.75), (160.5, 170, 3.3), cliff)
-hills = b3d.terrain('hills', (60, 150, -0.3), size=(140, 240), height=20, mat=meadow, rise=70, seed=2)   # right and behind only: the sun sets over open sea
+hills = b3d.terrain('hills', (80, 150, -0.3), size=(140, 240), height=14, mat=meadow, rise=70, seed=2)   # ~1.7 deg from the camera: mountains show above   # right and behind only: the sun sets over open sea
 sea_obj = b3d.ocean(size=400, z=-3.4, frames=N, waves=0.5, mat=sea)
 sea_obj.location = (-60, -60, -3.4)                                  # covers the front and the bay on the left
 seabed = b3d.box('seabed', (-60, -60, -6.0), (400, 400, 0.2), sand)  # sand under clear shallow water reads turquoise
 far_obj = b3d.disc('sea_far', (0, 0, -4.0), 5000.0, 0.02, sea_far, segments=64)   # flat water to the horizon
+rocks_far = b3d.pbr('aerial_rocks_02', scale=0.004)[0]
+mountains = b3d.terrain('mountains', (1800, 3600, -4.5), size=(3000, 1000), height=320, mat=rocks_far, rise=300, seed=7,
+                        segments=(160, 60), feature=600)   # ~4 km, ~4-6 deg: above the wooded hill, azimuth 50-85, right of the sun (95)
 rock = b3d.model('boulder_01', (0, 0, -60))
 shore = [(x, SHORE - random.uniform(0.3, 2.0)) for x in [-40 + 2.2 * k for k in range(46)]]
 shore += [(-40 - random.uniform(0.3, 2.0), y) for y in [SHORE + 2.2 * k for k in range(1, 37)]]
@@ -110,11 +113,10 @@ while len(tree_spots) < 18:                                              # aroun
         tree_spots.append(((x, y), sc))
 trees = [b3d.instance(tree, (x, y, 0), turn=random.uniform(0, 360), scale=sc) for (x, y), sc in tree_spots]
 forest = b3d.scatter(hills, tree, density=0.0, scale=(0.3, 0.55), seed=5)
-b3d.key(forest, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.02)])    # ~34 000 m2 x 0.02 = ~680 trees, after the lines are off
-shrub = b3d.model('shrub_02', (0, 0, -60))                              # four shrubs of 1.2 to 1.7 m side by side: picked at random
-cover = b3d.scatter(plateau, shrub, density=0.0, scale=(1.0, 1.6), seed=11, within=((0, 0), 45), avoid=[terrace, *stairs, *dock], margin=1.2)
-b3d.key(cover, 'default_value', [(1, 0.0), (84, 0.0), (104, 0.15)])      # ~5 000 m2 x 0.15 = ~750 shrubs, off the terrace and paths
-for o in (tree, *tree.children_recursive, rock, *rock.children_recursive, shrub, *shrub.children_recursive):
+b3d.key(forest, 'default_value', [(1, 0.0), (105, 0.0), (120, 0.02)])   # ~34 000 m2 x 0.02 = ~690 trees, once the sweep has passed
+cover = b3d.scatter(plateau, tree, density=0.0, scale=(0.06, 0.12), seed=11, within=((0, 0), 45), avoid=[terrace, *stairs, *dock], margin=1.2)
+b3d.key(cover, 'default_value', [(1, 0.0), (105, 0.0), (120, 0.05)])     # the same tree at 1.2-2.3 m: leafy shrubs (shrub_02 is bare twigs)
+for o in (tree, *tree.children_recursive, rock, *rock.children_recursive):
     o.hide_render = True                                                 # sources out of shot; their copies render
 for obj in trees:
     b3d.appear(obj, random.randint(96, 112), length=16, mode='grow')
@@ -122,22 +124,26 @@ for obj in rocks:                                                        # after
     b3d.appear(obj, 86, length=4, mode='pop')
 s.note('rock_size_m', [round(v, 1) for v in b3d.bounds([rocks[0]])[1]])
 
-b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots],   # crown ~ 24 m x scale
-          lines=[[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
+forest_marks = [((random.uniform(20, 140), random.uniform(40, 140)), random.uniform(3.5, 6.0)) for _ in range(110)]   # the planted hills
+rect = lambda x, y, w, d: [(x - w / 2, y - d / 2), (x + w / 2, y - d / 2), (x + w / 2, y + d / 2), (x - w / 2, y + d / 2), (x - w / 2, y - d / 2)]
+furniture = [rect(-3.5, 4.6, 2.3, 0.95), rect(-3.5, 2.9, 1.2, 0.7), rect(1.8, 3.6, 1.0, 2.0), rect(-7.0, -5.5, 1.6, 1.6),
+             rect(5.6, -7.6, 0.8, 0.8), rect(7.6, -7.6, 0.8, 0.8)]                                            # sofa, tables, chairs
+b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots] + forest_marks,   # crown ~ 24 m x scale
+          lines=furniture + [[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
                  [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]], fade=(60, 96))
 
 # ---------------------------------------------------------------- model -> real, void -> sunset, lines fading out
 built = [stone, stucco, teak, oak_floor, concrete, frame_mat, glass, water, tiles]
 sweeps = [b3d.reveal(built, front=-40, axis=(1, 0.35, 0), soft=4.0),
-          b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
+          b3d.reveal([lawn, meadow, cliff, sea, sea_far, sand, rocks_far], front=-40, axis=(1, 0.35, 0), soft=6.0, clay=(0.03, 0.08, 0.2, 1))]
 for sw in sweeps:   # slow across the house, then fast to the far end of the site
-    b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240)])
-b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(0.03, 1.0))   # sunset over the sea, sun 15 deg left of the view: in frame top left
+    b3d.key(sw, 'default_value', [(1, -40), (60, -40), (96, 40), (110, 240), (114, 6000)])   # then to the far mountains
+b3d.hdri('the_sky_is_on_fire', strength=1.0, sun_toward=(-0.09, 1.0))  # sunset over open sea, 22 deg left of the view (half field 27): in frame
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
-ground = [sea_obj, far_obj, plateau, cliff_wall, hills, seabed]
+ground = [sea_obj, far_obj, plateau, cliff_wall, hills, seabed, mountains]
 s.lines(color=(0.78, 0.88, 1.0), thickness=1.3, alpha=[(1, 1.0), (60, 1.0), (84, 0.0)], exclude=ground)
-for o in (sea_obj, far_obj, seabed):
+for o in (sea_obj, far_obj, seabed, mountains):
     b3d.key(o, 'hide_render', [(1, True), (59, True), (60, False)], interp='CONSTANT')
 
 # ---------------------------------------------------------------- life: furniture, pots, lamps, pool light
@@ -165,8 +171,8 @@ b3d.key(pool_light.data, 'energy', [(1, 0), (104, 0), (128, 400)])
 # ---------------------------------------------------------------- camera (plan from above -> drone view from the sea), post
 house = volumes[:-len(dock + stairs)]
 start, aim = b3d.frame(house, direction=(-0.3, -1, 1.9), lens=35, fill=0.62)
-end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.22), lens=35, fill=0.5)   # 12 deg up, ~51 m away: horizon ~13 % from the top, sea below
-b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35)
+end, aim2 = b3d.frame(house, direction=(-0.3, -1, 0.165), lens=35, fill=0.5)   # 9 deg up, ~51 m away: sea below, horizon at 30 %
+b3d.camera(path=[(1, start), (N, end)], target=[(1, aim), (N, aim2)], lens=35, shift_y=0.04)   # frame top at +9.8 deg: sun and mountains in
 haze = s.haze(color=(0.95, 0.78, 0.62), start=80, depth=900, amount=0.0)
 b3d.key(haze, 'default_value', [(1, 0.0), (76, 0.0), (104, 0.35)])
 s.glow(strength=0.25, threshold=1.5)
