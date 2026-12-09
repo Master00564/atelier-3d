@@ -188,24 +188,15 @@ class Scene:
         tree, rl, out = self._post()
         g = tree.nodes.new('CompositorNodeGlare')
         last = out.inputs['Image'].links[0].from_socket
-        done = []
         for name, value in (('Type', 'Bloom'), ('Quality', 'High'), ('Strength', strength), ('Threshold', threshold), ('Size', size)):
-            if name in g.inputs:
-                try:
-                    g.inputs[name].default_value = value
-                    done.append(name)
-                except (TypeError, ValueError):
-                    pass
-        for attr, value in (('glare_type', 'BLOOM'), ('quality', 'HIGH')):   # older property form
-            if attr not in [d.lower() for d in done] and hasattr(g, attr):
-                setattr(g, attr, value)
+            g.inputs[name].default_value = value   # 5.x: the options are input sockets
         tree.links.new(last, g.inputs['Image'])
         tree.links.new(g.outputs['Image'], out.inputs['Image'])
-        _REPORT['notes']['glow_inputs'] = [i.name for i in g.inputs]
 
     def lines(self, color=(1, 1, 1), thickness=1.2, alpha=None, exclude=()):
         """Freestyle outlines (silhouettes, creases, borders): the architect's-model look. alpha: [(frame, 0..1)] to fade;
-        exclude: objects that get no lines (a sea, a sky dome, a ground that would draw the horizon)."""
+        exclude: objects that get no lines (a sea, a sky dome, a ground that would draw the horizon). Once faded to 0,
+        Freestyle is switched off for those frames: it rebuilds every instance (grass, trees) and fills the memory."""
         self.sc.render.use_freestyle = True
         fs = self.sc.view_layers[0].freestyle_settings
         lineset = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('b3d')
@@ -219,6 +210,7 @@ class Scene:
         ls.color, ls.thickness = color[:3], thickness
         if alpha:
             key(ls, 'alpha', alpha)
+        self._lines = ls
         return ls
 
     def motion_blur(self, shutter=0.5):
@@ -265,6 +257,8 @@ class Scene:
         for fr in frames:
             t0 = time.time()
             sc.frame_set(fr)
+            if getattr(self, '_lines', None):
+                r.use_freestyle = self._lines.alpha > 0.001
             r.filepath = os.path.join(self.out, f'f{fr:03d}.png')
             bpy.ops.render.render(write_still=True)
             _REPORT['seconds'][fr] = round(time.time() - t0, 1)

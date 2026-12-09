@@ -130,7 +130,7 @@ b3d.hdri('cape_hill', strength=1.0, sun_toward=(-0.15, 1.0))           # mountai
 opening = b3d.void((0.012, 0.03, 0.07))
 b3d.key(opening, 'default_value', [(1, 1.0), (76, 1.0), (104, 0.0)])
 ground = [sea_obj, far_obj, plateau, cliff_wall]
-s.lines(color=(0.78, 0.88, 1.0), thickness=1.3, alpha=[(1, 1.0), (60, 1.0), (96, 0.0)], exclude=ground)
+s.lines(color=(0.78, 0.88, 1.0), thickness=1.3, alpha=[(1, 1.0), (60, 1.0), (84, 0.0)], exclude=ground)
 for o in (sea_obj, far_obj):
     b3d.key(o, 'hide_render', [(1, True), (59, True), (60, False)], interp='CONSTANT')
 
