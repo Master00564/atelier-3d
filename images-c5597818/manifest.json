@@ -1,17 +1,17 @@
 {
  "job": "images-c5597818",
- "envoye": "1796821375.493",
+ "envoye": "1796821553.699",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "640x360",
-  "samples": 1,
+  "size": "1600x900",
+  "samples": 24,
   "machines": 1,
-  "s_par_image_median": 2.7,
-  "s_par_image_max": 2.7,
+  "s_par_image_median": 15.1,
+  "s_par_image_max": 15.1,
   "notes": {
    "crystal_material": "Chandelier_03_glass",
    "size_m": [
