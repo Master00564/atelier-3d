@@ -4,7 +4,7 @@ light linking keeps those strips out of the crystal (a clean one: the model's ow
 shows only one thin glint of its own; a strip light circles the watch once per loop, so a highlight glides over the
 case. Real size (6 cm), macro lens at f/8: the dial sharp,
 the far edge of the case soft. Hands at 10:10, as in every watch advert. The watch sways from three-quarter left to
-three-quarter right and back while the camera breathes in: the loop is seamless.
+three-quarter right and back like a pendulum, opening on the front view, while the camera breathes in: seamless.
 Tools shown: model, hdri(background=black), rig('strips'), light(target=), link_lights, disc + preset('window'),
 frame(), camera(focus=, fstop=), key(interp='LINEAR'), glow, motion_blur.
 Swap the model and the colours: the calls adapt to the new size by themselves.
@@ -92,11 +92,14 @@ glint = b3d.light('AREA', tuple(c + mirror * g), energy=0.035 * g * g, size=0.02
                   target=tuple(c))   # L = P / (pi A) ~ 1.3: a thin line that crosses the crystal as the watch turns (a wide one veils the dial, 09/12)
 b3d.link_lights([glint], [crystal])
 
-b3d.key(watch, 'rotation_euler', [(1, (math.radians(4), 0, math.radians(-26))), (N // 2 + 1, (math.radians(-2), 0, math.radians(26))),
-                                  (N + 1, (math.radians(4), 0, math.radians(-26)))])   # three-quarter left to right, eased
+A, B = (math.radians(4), 0, math.radians(-26)), (math.radians(-2), 0, math.radians(26))   # three-quarter left, right
+b3d.key(watch, 'rotation_euler', [(1 - N // 4, A), (1 + N // 4, B), (1 + 3 * N // 4, A), (1 + 5 * N // 4, B)])
+# keys a quarter loop before frame 1: the film opens facing front (the poster: the best view, no edge glare, 09/12),
+# swings like a pendulum (eased at both ends) and frame N + 1 is frame 1 again, speed included
 loc, aim = b3d.frame([watch], direction=tuple(view), lens=100, fill=0.72)
 far = tuple(a + (b - a) * 1.06 for a, b in zip(aim, loc))      # a slow push-in and back: alive, and the loop still closes
-b3d.camera(path=[(1, far), (N // 2 + 1, loc), (N + 1, far)], target=[(1, aim)], lens=100, focus=crystal, fstop=8.0)
+b3d.camera(path=[(1 - N // 4, far), (1 + N // 4, loc), (1 + 3 * N // 4, far), (1 + 5 * N // 4, loc)], target=[(1, aim)], lens=100,
+           focus=crystal, fstop=8.0)
 s.note('size_m', [round(v, 3) for v in size])
 s.glow(strength=0.1, threshold=1.0)                        # more bloom burns the case edge into a halo (09/12)
 s.motion_blur(0.5)
