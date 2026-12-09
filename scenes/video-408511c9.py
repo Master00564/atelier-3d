@@ -282,7 +282,7 @@ for g in (near, far):
     g.data.materials.append(bed)
     for p in g.data.polygons:
         p.material_index = 1 if p.center.z < 0.5 else 0                                    # beach and sea bed
-sea_obj = b3d.ocean(size=500, z=0.0, frames=N, waves=0.35, mat=sea)
+sea_obj = b3d.ocean(size=500, z=0.0, frames=N, waves=0.6, mat=sea)
 sea_obj.location = (-50, -40, 0)                                                           # covers x -300..200, y -290..210
 ring = bpy.data.meshes.new('sea_far')
 ring.from_pydata([(-300, -290, -0.05), (200, -290, -0.05), (200, 210, -0.05), (-300, 210, -0.05),
@@ -296,7 +296,7 @@ ridge = b3d.terrain('range', (600, 6800, -1), size=(9000, 2400), height=750, mat
 peak = b3d.terrain('mountain', (1500, 3600, -1), size=(3200, 1800), height=400, mat=far_rock, rise=800, seed=3,
                    segments=(160, 90), feature=520)
 sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=2.2, sun_toward=SUN, seen=0.3)       # 1.0 left the land dark; seen 0.4 burnt 2.5 %
-sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.6, strength=2.5, color=(1.0, 0.42, 0.12), lamp=0.0)    # 4-60: a white blob
+sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.5, strength=1.0, color=(1.0, 0.42, 0.12), lamp=0.0)    # 2.5-60: a white blob
 opening = b3d.void((0.008, 0.03, 0.08))
 b3d.key(opening, 'default_value', [(1, 1.0), (80, 1.0), (100, 0.0)])
 b3d.key(sky, 'default_value', [(1, 0.6), (76, 0.6), (100, 2.2)])                           # model stage: a dim, cool light
@@ -539,7 +539,7 @@ for x in (-6, 0, 6, 11):                                           # pool lights
     for y in (18.75, 25.25):
         lamps.append((b3d.light('POINT', (x, y, 5.9), energy=0, size=0.08, color=(0.75, 0.95, 1.0)), 60))
 pool_glow = b3d.light('AREA', (2, 22, 5.1), (180, 0, 0), energy=0, size=21, size_y=6.5, color=(0.5, 0.9, 1.0))
-b3d.key(pool_glow.data, 'energy', [(1, 0), (18, 0), (28, 90), (76, 90), (92, 20), (118, 180)])   # the model's pool reads blue, as on the plan
+b3d.key(pool_glow.data, 'energy', [(1, 0), (18, 0), (28, 260), (76, 260), (92, 20), (118, 180)])   # the model's pool reads blue, as on the plan
 lamps.append((b3d.light('POINT', (-17.75, 23, 7.6), energy=0, size=0.3, color=(1.0, 0.5, 0.2)), 150))
 for lp, watts in lamps:
     b3d.key(lp.data, 'energy', [(1, 0), (96, 0), (118, watts)])
@@ -554,7 +554,7 @@ model_mats = {sl.material for m in models.values() for o in m.children_recursive
 built_mats = [facade, paving, wall_stone, soil, gravel, teak, oak, plaster, frames, fabric, cushion, sheer, counter, liner, hull,
               lamp_glow, downlight, fire, *model_mats]
 sweeps = [b3d.reveal(built_mats, front=-90, axis=(1, 0.25, 0), soft=35.0, clay=(0.86, 0.87, 0.9, 1)),
-          b3d.reveal([hillside, bed, far_rock], front=-90, axis=(1, 0.25, 0), soft=35.0, clay=(0.02, 0.07, 0.17, 1))]
+          b3d.reveal([hillside, bed, far_rock], front=-90, axis=(1, 0.25, 0), soft=35.0, clay=(0.004, 0.012, 0.03, 1))]   # lit by the sunset, a lighter navy turned electric blue
 for sw in sweeps:                                                   # a wide soft front: reads as a dissolve, left to right
     b3d.key(sw, 'default_value', [(1, -90), (76, -90), (100, 160), (104, 9000)])
 ground_objs = [sheet, near, far, sea_obj, far_water, ridge, peak, sun_disc]
@@ -565,6 +565,6 @@ b3d.camera(path=[(1, (8, -18, 105)), (72, (8, -45, 58)), (N, (8, -62, 27))],    
            target=[(1, (8, 22, 0)), (72, (8, 25, 2)), (N, (10, 60, 3.3))], lens=30)   # last: 11 deg down, sky = top fifth
 s.note('counts', {'olives': len(olives), 'cypresses': len(cypresses), 'shrubs': len(shrubs), 'lavender': len(lavender),
                   'hedges': len(hedges), 'rocks': len(rocks), 'lamps': len(lamps) + len(rooms)})
-s.glow(strength=0.2, threshold=1.0)
+s.glow(strength=0.2, threshold=1.5)
 s.grade(warm=0.15, contrast=0.05, saturation=1.08)
 s.render()
