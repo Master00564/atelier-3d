@@ -1,6 +1,6 @@
 """Example loop: a product on a black void (the dark-studio technique of high-end product films).
 Tools shown: hdri(background=black) so reflections stay but the camera sees black, rig('strips') + a soft rig('studio')
-sized from the object, a black gloss floor for the reflection,
+sized from the object (no floor: a gloss floor seen at a grazing angle mirrors the bright studio and turns grey),
 frame() for any object size, spread() + explode() for an exploded view that closes again, a hand turning exactly one
 turn (key interp LINEAR) and a slow eased sway: the loop is seamless. glow() blooms the highlights.
 Swap the model and the colours: the calls adapt to the new size by themselves.
@@ -23,8 +23,6 @@ part = {o.name: o for o in watch.children}
 b3d.hdri('studio_small_09', strength=0.7, background=(0, 0, 0))
 b3d.rig('strips', [watch], power=1.1)                      # long highlights along the case
 b3d.rig('studio', [watch], power=0.45)                     # a soft key so the dial reads
-c, size = b3d.bounds([watch])
-b3d.box('floor', (c.x, c.y, c.z - size.z / 2 - 0.12), (40, 40, 0.02), b3d.color('black_gloss', (0.004, 0.004, 0.004, 1), rough=0.12))
 
 # exploded view: the hands float towards the camera one after the other, the ring and the crown rise, then all close
 hands = [part[n] for n in ('pocket_watch_hand_hours', 'pocket_watch_hand_minutes', 'pocket_watch_hand_secondes')]
