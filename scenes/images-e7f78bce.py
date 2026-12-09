@@ -133,7 +133,7 @@ tree, rl, out = s._post()                         # a light sharpen against the 
 try:
     sharp = tree.nodes.new('CompositorNodeFilter')
     if 'Type' in sharp.inputs:
-        sharp.inputs['Type'].default_value = 'Sharpen'
+        sharp.inputs['Type'].default_value = 'Box Sharpen'   # 5.3 names: Box Sharpen, Diamond Sharpen, Soften...
     else:
         sharp.filter_type = 'SHARPEN'
     fac = next(i for i in sharp.inputs if i.name in ('Fac', 'Factor'))
