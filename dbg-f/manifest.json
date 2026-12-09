@@ -1,0 +1,104 @@
+{
+ "job": "dbg-f",
+ "envoye": "1796831212.506",
+ "sortie": "images",
+ "images_rendues": 1,
+ "rendu": {
+  "engine": "CYCLES",
+  "device": "CPU",
+  "look": "AgX - Medium High Contrast",
+  "size": "640x360",
+  "samples": 16,
+  "machines": 1,
+  "s_par_image_median": 20.7,
+  "s_par_image_max": 20.7,
+  "notes": {
+   "plan": {
+    "image": "plan-0c29757005.png",
+    "strokes": 8077
+   },
+   "hdri_sun": {
+    "elevation_deg": 2.5,
+    "turn_deg": 181.5
+   },
+   "plant_cypress_0": {
+    "triangles": 20248,
+    "size_m": [
+     1.6,
+     9.0
+    ]
+   },
+   "plant_cypress_1": {
+    "triangles": 20248,
+    "size_m": [
+     2.2,
+     12.0
+    ]
+   },
+   "plant_cypress_2": {
+    "triangles": 20248,
+    "size_m": [
+     2.7,
+     15.0
+    ]
+   },
+   "plant_bush_5": {
+    "triangles": 2620,
+    "size_m": [
+     0.8,
+     0.6
+    ]
+   },
+   "plant_bush_6": {
+    "triangles": 3020,
+    "size_m": [
+     1.1,
+     0.9
+    ]
+   },
+   "olive_size_m": [
+    4.8,
+    4.8,
+    5.0
+   ],
+   "stones": 9,
+   "scatter_hills_model_island_tree_01_0": {
+    "seeded_area_m2": 881435.8,
+    "variants": 1,
+    "copies_per_density_unit": 881436
+   },
+   "scatter_hills_cypress.002": {
+    "seeded_area_m2": 881435.8,
+    "variants": 1,
+    "copies_per_density_unit": 881436
+   },
+   "scatter_land_model_searsia_lucida": {
+    "seeded_area_m2": 61872.3,
+    "variants": 7,
+    "copies_per_density_unit": 61872
+   },
+   "counts": {
+    "olives": 300,
+    "cypresses": 55,
+    "shrubs": 295,
+    "lavender": 312,
+    "hedges": 142,
+    "rocks": 570,
+    "lamps": 135
+   }
+  },
+  "extensions": {}
+ },
+ "planche": [
+  "f144"
+ ],
+ "jeux": [
+  1600,
+  960
+ ],
+ "nommage": "<largeur>/i000.webp",
+ "poids_mo": {
+  "1600": 0.1,
+  "960": 0.0
+ }
+}
