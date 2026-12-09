@@ -164,17 +164,22 @@ class Scene:
         return self._tree
 
     def haze(self, color=(0.85, 0.75, 0.65), start=20.0, depth=200.0, amount=0.5):
-        """Aerial perspective: far things fade towards `color` (mist pass, metres from the camera). The cheap,
-        controllable alternative to a volumetric world."""
+        """Aerial perspective: far things fade towards `color` (mist pass, metres from the camera); the sky itself
+        keeps its gradient (masked by depth). The cheap, controllable alternative to a volumetric world."""
         tree, rl, out = self._post()
-        self.sc.view_layers[0].use_pass_mist = True
+        self.sc.view_layers[0].use_pass_mist = self.sc.view_layers[0].use_pass_z = True
         ms = self.sc.world.mist_settings
         ms.start, ms.depth, ms.falloff = start, depth, 'QUADRATIC'
         last = out.inputs['Image'].links[0].from_socket
         mul, mix = tree.nodes.new('ShaderNodeMath'), tree.nodes.new('ShaderNodeMix')
         mul.operation, mul.inputs[1].default_value = 'MULTIPLY', amount
         mix.data_type, mix.inputs[7].default_value = 'RGBA', (*color[:3], 1)
-        tree.links.new(rl.outputs['Mist'], mul.inputs[0]); tree.links.new(mul.outputs[0], mix.inputs['Factor'])
+        solid, k = tree.nodes.new('ShaderNodeMath'), tree.nodes.new('ShaderNodeMath')
+        solid.operation, solid.inputs[1].default_value = 'LESS_THAN', 1e6     # geometry yes, sky (infinite depth) no
+        k.operation = 'MULTIPLY'
+        tree.links.new(rl.outputs['Depth'], solid.inputs[0])
+        tree.links.new(rl.outputs['Mist'], mul.inputs[0]); tree.links.new(mul.outputs[0], k.inputs[0])
+        tree.links.new(solid.outputs[0], k.inputs[1]); tree.links.new(k.outputs[0], mix.inputs['Factor'])
         tree.links.new(last, mix.inputs[6]); tree.links.new(mix.outputs[2], out.inputs['Image'])
         return mul.inputs[1]   # the amount, keyable (no haze on a dark void, haze once the sky shows)
 
@@ -455,10 +460,11 @@ def window(parent_center, width, height, facing='-y', frame=0.06, depth=0.1, col
     return root
 
 
-def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False):
+def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False, within=None):
     """Scatters instances of `source` (one object, e.g. the mesh of a grass model) over `surface` with geometry nodes:
     density per square metre on the faces that look up (not sides nor undersides), random turn and size. Instances are
-    cheap but not free: the report gives the count at full density; past ~150 000 a 16 GB machine runs short.
+    cheap but not free: the report gives the seeded area (instances = area x density); past ~150 000 instances a
+    16 GB machine runs short. within=((x, y), radius): only that far from a point (near the house, near the camera).
     The surface keeps rendering; hide `source` itself. Returns the density socket (key it to grow)."""
     g = bpy.data.node_groups.new('b3d_scatter', 'GeometryNodeTree')
     g.interface.new_socket(name='Geometry', in_out='INPUT', socket_type='NodeSocketGeometry')
@@ -478,10 +484,24 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     up.data_type, up.operation = 'FLOAT', 'GREATER_THAN'
     sock(up, 'B', 'VALUE').default_value = 0.5
     l.new(normal.outputs['Normal'], xyz.inputs[0]); l.new(xyz.outputs['Z'], sock(up, 'A', 'VALUE'))
-    l.new(up.outputs[0], dist.inputs['Selection'])
     sx, sy, sz = surface.scale
     area = sum(f.area for f in surface.data.polygons if f.normal.z > 0.5) * sx * sy
-    _REPORT['notes'][f'scatter_{surface.name}'] = {'up_area_m2': round(area, 1), 'instances_at_density': round(area * density)}
+    keep = up.outputs[0]
+    if within:
+        (cx, cy), radius = within
+        c = surface.matrix_world.inverted() @ Vector((cx, cy, surface.matrix_world.translation.z))
+        pos, flat, far, near, both = (n.new('GeometryNodeInputPosition'), n.new('ShaderNodeVectorMath'), n.new('ShaderNodeVectorMath'),
+                                      n.new('FunctionNodeCompare'), n.new('FunctionNodeBooleanMath'))
+        flat.operation, flat.inputs[1].default_value = 'MULTIPLY', (1, 1, 0)
+        far.operation, far.inputs[1].default_value = 'DISTANCE', (c.x, c.y, 0)
+        near.data_type, near.operation = 'FLOAT', 'LESS_THAN'
+        sock(near, 'B', 'VALUE').default_value = radius / sx
+        both.operation = 'AND'
+        l.new(pos.outputs['Position'], flat.inputs[0]); l.new(flat.outputs[0], far.inputs[0])
+        l.new(far.outputs['Value'], sock(near, 'A', 'VALUE')); l.new(keep, both.inputs[0]); l.new(near.outputs[0], both.inputs[1])
+        keep, area = both.outputs[0], min(area, math.pi * radius ** 2)
+    l.new(keep, dist.inputs['Selection'])
+    _REPORT['notes'][f'scatter_{surface.name}'] = {'seeded_area_m2': round(area, 1), 'instances_per_density_unit': round(area)}
     l.new(dist.outputs['Points'], inst.inputs['Points'])
     l.new(info.outputs['Geometry'], inst.inputs['Instance'])
     out_of = lambda node, kind: next(o for o in node.outputs if o.type == kind and o.enabled)
@@ -497,16 +517,17 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
     return dist.inputs['Density']   # key it from 0 to make the cover grow in
 
 
-def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12):
-    """An animated sea (Ocean modifier, generated grid): spatial size in metres, waves = wave scale; its time runs at
-    constant speed over the frames. Give it a water material (preset('glass', rgba=..., name='sea') with IOR 1.33)."""
+def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, repeat=1):
+    """An animated sea (Ocean modifier, generated grid): spatial size in metres, tiled repeat x repeat times, waves =
+    wave scale; its time runs at constant speed over the frames. Give it a water material (preset('glass', rgba=...,
+    name='sea') with IOR 1.33). To reach the horizon, add a big flat disc a little lower with a dark glossy water."""
     me = bpy.data.meshes.new('ocean')
     ob = bpy.data.objects.new('ocean', me)
     bpy.context.scene.collection.objects.link(ob)
     ob.location = (0, 0, z)
     m = ob.modifiers.new('ocean', 'OCEAN')
     m.geometry_mode, m.size, m.spatial_size, m.resolution = 'GENERATE', 1.0, int(size), resolution
-    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, 1, 1
+    m.wave_scale, m.choppiness, m.wind_velocity, m.repeat_x, m.repeat_y = waves, 1.2, 12.0, repeat, repeat
     key(m, 'time', [(1, 0.0), (frames + 1, frames / 24 * 1.5)], interp='LINEAR')
     if mat:
         me.materials.append(mat)
@@ -780,14 +801,26 @@ def bake(obj, size=1024, kind='COMBINED', samples=128, margin=8):
 
 
 # ---------------------------------------------------------------- light and camera
-def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None):
+def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None, sun_toward=None):
     """Real sky and surroundings (Poly Haven HDRI); returns (background strength socket, tint socket) to animate.
     background=(r, g, b): the camera sees that flat colour (a black void for products) while reflections and light
-    still come from the HDRI."""
+    still come from the HDRI. sun_toward=(x, y): finds the sun (brightest point of the upper half) and turns the HDRI
+    so it sits in that direction (e.g. in frame, behind the subject); the report gives its elevation and the turn."""
     w = bpy.context.scene.world
     n, l = w.node_tree.nodes, w.node_tree.links
     bg = next(x for x in n if x.type == 'BACKGROUND')
     env = n.new('ShaderNodeTexEnvironment'); env.image = bpy.data.images.load(asset('hdri', ident, res))
+    if sun_toward:
+        import numpy as np
+        img = env.image
+        wd, ht = img.size
+        px = np.empty(wd * ht * 4, dtype=np.float32); img.pixels.foreach_get(px)
+        lum = (px.reshape(ht, wd, 4)[:, :, :3] @ np.array([0.2126, 0.7152, 0.0722], dtype=np.float32))[ht // 2:]
+        y, x = np.unravel_index(int(lum.argmax()), lum.shape)
+        u, t = (x + 0.5) / wd, (y + ht // 2 + 0.5) / ht            # rows start at the bottom
+        azimuth = math.pi - 2 * math.pi * u                          # Cycles' equirectangular mapping
+        turn = math.degrees(azimuth - math.atan2(sun_toward[1], sun_toward[0]))
+        _REPORT['notes']['hdri_sun'] = {'elevation_deg': round((t - 0.5) * 180, 1), 'turn_deg': round(turn % 360, 1)}
     co, mp = n.new('ShaderNodeTexCoord'), n.new('ShaderNodeMapping')
     mp.inputs['Rotation'].default_value = (0, 0, math.radians(turn))
     l.new(co.outputs['Generated'], mp.inputs['Vector']); l.new(mp.outputs[0], env.inputs['Vector'])
@@ -798,6 +831,33 @@ def hdri(ident, strength=1.0, turn=0.0, res='2k', background=None):
     if background is not None:
         void(background)
     return bg.inputs['Strength'], tint.inputs[7]
+
+
+def marks(circles=(), lines=(), z=0.02, color=(0.78, 0.88, 1.0), width=0.04, glow=3.0):
+    """Plan symbols drawn on the ground in glowing lines: circles [((x, y), radius)] for trees and pools, polylines
+    [[(x, y), ...]] for paths and property lines, like an architect's site plan. Returns the glow strength socket:
+    key it to 0 when the real world takes over (hide the object after)."""
+    cu = bpy.data.curves.new('marks', 'CURVE')
+    cu.dimensions, cu.bevel_depth, cu.bevel_resolution = '3D', width / 2, 1
+    for (cx, cy), r in circles:
+        sp = cu.splines.new('POLY'); sp.points.add(31); sp.use_cyclic_u = True
+        for i, pt in enumerate(sp.points):
+            a = 2 * math.pi * i / 32
+            pt.co = (cx + r * math.cos(a), cy + r * math.sin(a), z, 1)
+    for pts in lines:
+        sp = cu.splines.new('POLY'); sp.points.add(len(pts) - 1)
+        for pt, (x, y) in zip(sp.points, pts):
+            pt.co = (x, y, z, 1)
+    ob = bpy.data.objects.new('marks', cu)
+    bpy.context.scene.collection.objects.link(ob)
+    m = bpy.data.materials.new('marks')
+    e = m.node_tree.nodes.new('ShaderNodeEmission')
+    e.inputs['Color'].default_value, e.inputs['Strength'].default_value = (*color[:3], 1), glow
+    out = next(x for x in m.node_tree.nodes if x.type == 'OUTPUT_MATERIAL')
+    m.node_tree.links.new(e.outputs[0], out.inputs['Surface'])
+    cu.materials.append(m)
+    ob.visible_shadow = False
+    return e.inputs['Strength']
 
 
 def void(color=(0, 0, 0), amount=1.0):
