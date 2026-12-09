@@ -1,23 +1,23 @@
 {
  "job": "images-e7f78bce",
- "envoye": "1796825842.227",
+ "envoye": "1796826014.421",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "640x360",
-  "samples": 1,
+  "size": "3200x1800",
+  "samples": 256,
   "machines": 1,
-  "s_par_image_median": 5.8,
-  "s_par_image_max": 5.8,
+  "s_par_image_median": 520.6,
+  "s_par_image_max": 520.6,
   "notes": {
    "flames": 24,
    "rope_parts_hidden": 1,
    "chain_from_z": -0.48,
    "chain_links": 90,
-   "sharpen": "TypeError: bpy_struct: item.attr = val: enum \"Sharpen\" not found in ('Soften', 'Box Sharpen', 'Diamond Sharpen', 'Laplace', 'Sobel', 'Prewitt', 'Kirsch', 'Shadow')",
+   "sharpen": "ok",
    "size_m": [
     0.78,
     0.79,
@@ -35,7 +35,7 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.0,
+  "1600": 0.1,
   "960": 0.0
  }
 }
