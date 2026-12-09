@@ -658,6 +658,30 @@ def ocean(size=400.0, z=0.0, frames=160, waves=1.0, mat=None, resolution=12, ste
     return ob
 
 
+def wall(pts, base, top, thick=0.5, mat=None, cap=None):
+    """A free-standing or retaining wall along a line [(x, y), ...], straight or curved: base and top heights in metres,
+    cap: the material of a coping 7 cm thick that overhangs by 4 cm. Returns the objects."""
+    n = len(pts)
+    sides = []
+    for i, (x, y) in enumerate(pts):
+        (xa, ya), (xb, yb) = pts[max(i - 1, 0)], pts[min(i + 1, n - 1)]
+        ln = math.hypot(xb - xa, yb - ya) or 1.0
+        sides.append((-(yb - ya) / ln, (xb - xa) / ln))
+    def strip(name, half, z0, z1, m):
+        v = [(x + s * half * nx, y + s * half * ny, z) for (x, y), (nx, ny) in zip(pts, sides) for s, z in ((-1, z0), (1, z0), (1, z1), (-1, z1))]
+        f = [(4 * i + a, 4 * i + (a + 1) % 4, 4 * i + 4 + (a + 1) % 4, 4 * i + 4 + a) for i in range(n - 1) for a in range(4)]
+        me = bpy.data.meshes.new(name)
+        me.from_pydata(v, [], f + [(3, 2, 1, 0), tuple(4 * n - 4 + a for a in range(4))])
+        me.materials.append(m)
+        ob = bpy.data.objects.new(name, me)
+        bpy.context.scene.collection.objects.link(ob)
+        return ob
+    out = [strip('wall', thick / 2, base, top, mat)]
+    if cap:
+        out.append(strip('coping', thick / 2 + 0.04, top, top + 0.07, cap))
+    return out
+
+
 def instance(root, location, turn=0.0, scale=1.0):
     """A linked copy of root and its children (the meshes are shared: memory and render cost of one): scatter trees,
     chairs, lamps, columns from one model() import."""
@@ -706,12 +730,12 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None
     """A plant built from pointed leaf tufts, nothing to download (10 to 60 k triangles): 'cypress' (the Mediterranean
     column: sprays rising like flames round a tall spindle), 'bush' (box, laurel, a hedge when copies stand in a row:
     sprays facing out), 'spike' (lavender, rosemary, grasses: upright stems in a fan; bloom = (r, g, b) of their upper
-    third). width: default height / 6.5, x 1.3, x 1.2. leaf: (r, g, b) of the foliage. A dark core stops light leaking
+    third), 'agave' (a rosette of broad blades). width: default height / 6.5, x 1.3, x 1.2, x 1.5. leaf: (r, g, b) of the foliage. A dark core stops light leaking
     through; colour varies inside a plant and per copy. Returns one mesh, foot at the origin, parked out of shot
     (z = -500): copies with instance() share it, so hundreds cost one. Near the camera prefer a scanned model().
     Round clumps instead of tufts read as stacked balls (blind jury, 09/12/2026)."""
     rnd = random.Random(seed)
-    w = width or height * {'cypress': 1 / 6.5, 'bush': 1.3, 'spike': 1.2}[kind]
+    w = width or height * {'cypress': 1 / 6.5, 'bush': 1.3, 'spike': 1.2, 'agave': 1.5}[kind]
     verts, faces, slots = [], [], []
 
     def tuft(foot, way, length, thick, slot):
@@ -726,7 +750,13 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None
             slots.extend([slot, slot])
 
     jitter = lambda s: Vector((rnd.gauss(0, s), rnd.gauss(0, s), rnd.gauss(0, s)))
-    if kind == 'spike':
+    if kind == 'agave':
+        for i in range(34):
+            a, up = i * 2.4 + rnd.gauss(0, 0.1), (i / 33) ** 0.8          # golden angle; outer blades lie, inner ones stand
+            out = Vector((math.cos(a), math.sin(a), 0))
+            tuft(out * 0.03 * w + Vector((0, 0, 0.03 * height)), out * (1.05 - 0.85 * up) + Vector((0, 0, 0.25 + 1.1 * up)),
+                 height * rnd.uniform(0.85, 1.05) * (0.8 + 0.25 * up), height * 0.075, 0)
+    elif kind == 'spike':
         for _ in range(170):
             a, d = rnd.uniform(0, 2 * math.pi), math.sqrt(rnd.random())
             out = Vector((math.cos(a), math.sin(a), 0))
@@ -774,7 +804,8 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None
     me = bpy.data.meshes.new(kind)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.polygons.foreach_set('material_index', slots)
-    rgb = tuple(leaf or {'cypress': (0.035, 0.07, 0.028), 'bush': (0.05, 0.09, 0.032), 'spike': (0.13, 0.16, 0.10)}[kind])
+    rgb = tuple(leaf or {'cypress': (0.035, 0.07, 0.028), 'bush': (0.05, 0.09, 0.032), 'spike': (0.13, 0.16, 0.10),
+                         'agave': (0.16, 0.22, 0.19)}[kind])
     for m in (_leaf_material(f'{kind}_leaves', rgb), _leaf_material(f'{kind}_core', rgb, dark=0.3),
               _leaf_material(f'{kind}_bloom', tuple(bloom or rgb)), color('bark', (0.07, 0.05, 0.035, 1), rough=0.9)):
         me.materials.append(m)
@@ -970,6 +1001,36 @@ def seabed(mat, deep=(0.02, 0.32, 0.36), depth=5.0, name='seabed'):
     mix.inputs[7].default_value = (*deep[:3], 1)
     l.new(span.outputs[0], mix.inputs['Factor']); l.new(mix.outputs[2], bc)
     return m
+
+
+def wet(mats, level=0.3, soft=0.2):
+    """The dark shiny band the sea leaves on rocks and walls: below `level` metres (world height) a material turns
+    darker and glossy, over `soft` metres. Works on any Principled material, scans included."""
+    for m in mats:
+        n, l = m.node_tree.nodes, m.node_tree.links
+        p = next(x for x in n if x.type == 'BSDF_PRINCIPLED')
+        sep, span = n.new('ShaderNodeSeparateXYZ'), n.new('ShaderNodeMapRange')
+        span.inputs['From Min'].default_value, span.inputs['From Max'].default_value = level + soft, level
+        l.new(n.new('ShaderNodeNewGeometry').outputs['Position'], sep.inputs[0]); l.new(sep.outputs['Z'], span.inputs['Value'])
+        for name, kind, value in (('Base Color', 'RGBA', None), ('Roughness', 'FLOAT', 0.18)):
+            sock, mix = p.inputs[name], n.new('ShaderNodeMix')
+            mix.data_type = kind
+            a, b, o = (6, 7, 2) if kind == 'RGBA' else (2, 3, 0)
+            if sock.links:
+                l.new(sock.links[0].from_socket, mix.inputs[a])
+            else:
+                mix.inputs[a].default_value = sock.default_value
+            if value is None:                                    # water in the pores: the same colour, darker
+                dark = n.new('ShaderNodeHueSaturation')
+                dark.inputs['Value'].default_value = 0.42
+                if sock.links:
+                    l.new(sock.links[0].from_socket, dark.inputs['Color'])
+                else:
+                    dark.inputs['Color'].default_value = sock.default_value
+                l.new(dark.outputs['Color'], mix.inputs[b])
+            else:
+                mix.inputs[b].default_value = value
+            l.new(span.outputs[0], mix.inputs['Factor']); l.new(mix.outputs[o], sock)
 
 
 def ripples(mats, frames, waves=((3.0, 0.07), (0.35, 0.012)), speed=0.5):
