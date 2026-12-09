@@ -1,56 +1,56 @@
 {
  "job": "images-408511c9",
- "envoye": "1796823561.769",
+ "envoye": "1796837103.754",
  "sortie": "images",
- "images_rendues": 5,
+ "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - Medium High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 5,
-  "s_par_image_median": 100.4,
-  "s_par_image_max": 163.6,
+  "machines": 1,
+  "s_par_image_median": 90.4,
+  "s_par_image_max": 90.4,
   "notes": {
    "plan": {
-    "image": "plan-0c29757005.png",
-    "strokes": 8077
+    "image": "plan-6c268ff789.png",
+    "strokes": 7920
    },
    "hdri_sun": {
     "elevation_deg": 2.5,
     "turn_deg": 181.5
    },
    "plant_cypress_0": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     1.6,
+     1.4,
      9.0
     ]
    },
    "plant_cypress_1": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     2.2,
+     1.8,
      12.0
     ]
    },
    "plant_cypress_2": {
-    "triangles": 20248,
+    "triangles": 42040,
     "size_m": [
-     2.7,
+     2.3,
      15.0
     ]
    },
-   "plant_bush_5": {
-    "triangles": 2620,
+   "plant_spike_5": {
+    "triangles": 2720,
     "size_m": [
-     0.8,
+     0.7,
      0.6
     ]
    },
    "plant_bush_6": {
-    "triangles": 3020,
+    "triangles": 9232,
     "size_m": [
      1.1,
      0.9
@@ -78,22 +78,18 @@
     "copies_per_density_unit": 61872
    },
    "counts": {
-    "olives": 300,
-    "cypresses": 55,
-    "shrubs": 295,
+    "olives": 295,
+    "cypresses": 58,
+    "shrubs": 296,
     "lavender": 312,
     "hedges": 142,
     "rocks": 570,
-    "lamps": 135
+    "lamps": 131
    }
   },
   "extensions": {}
  },
  "planche": [
-  "f001",
-  "f040",
-  "f072",
-  "f100",
   "f144"
  ],
  "jeux": [
@@ -101,6 +97,6 @@
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1600": 0.9
+  "1600": 0.2
  }
 }
