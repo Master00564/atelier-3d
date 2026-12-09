@@ -300,9 +300,9 @@ peak = b3d.terrain('mountain', (1500, 3600, -1), size=(3200, 1800), height=400, 
 sky, sky_tint = b3d.hdri('the_sky_is_on_fire', strength=1.5, sun_toward=SUN, seen=0.42)       # 1.0 left the land dark; seen 0.4 burnt 2.5 %
 sun_disc, sun_lamp = b3d.sun(toward=SUN, elevation=1.6, size=0.5, strength=14.0, color=(1.0, 0.42, 0.12), lamp=0.0)   # 1: a grey ball
 sun_lamp.rotation_euler = Vector((0.5, -1.0, -0.17)).to_track_quat('-Z', 'Y').to_euler()     # 9 deg up: at the disc's 1.6 the hill hides it
-key_light = b3d.light('SUN', energy=0.0, kelvin=2900)            # film light: the real sun is behind the house, its face needs one
+key_light = b3d.light('SUN', energy=0.0, kelvin=2900)            # film light: the sun sets behind the house, whose shadow covers the deck
 key_light.rotation_euler = Vector((1.0, 0.5, -0.17)).to_track_quat('-Z', 'Y').to_euler()     # low, from the left, raking
-b3d.key(key_light.data, 'energy', [(1, 0.0), (80, 0.0), (100, 0.9)])
+b3d.key(key_light.data, 'energy', [(1, 0.0), (80, 0.0), (100, 2.6)])
 opening = b3d.void((0.008, 0.03, 0.08))
 b3d.key(opening, 'default_value', [(1, 1.0), (80, 1.0), (100, 0.0)])
 b3d.key(sky, 'default_value', [(1, 0.6), (76, 0.6), (100, 1.5)])                           # model stage: a dim, cool light
@@ -447,7 +447,7 @@ for xc, use, mood in zip(ROOMS, ('lounge', 'dining', 'lounge', 'kitchen', 'bed')
     else:
         furniture += [slab('bed', xc - 1.0, xc + 1.0, 41.8, 44.0, 7.43, 7.95, cushion), slab('headboard', xc - 1.2, xc + 1.2, 44.0, 44.15, 7.43, 8.6, fabric)]
         furniture += [slab('pillow', xc + dx - 0.4, xc + dx + 0.4, 43.4, 43.9, 7.95, 8.1, cushion) for dx in (-0.5, 0.5)]
-    rooms.append((b3d.light('AREA', (xc, 41.0, 11.05), energy=0, size=3.6, size_y=7.5, kelvin=4000), 620 * mood))
+    rooms.append((b3d.light('AREA', (xc, 41.0, 11.05), energy=0, size=3.6, size_y=7.5, kelvin=4000), 950 * mood))
     furniture += [b3d.disc('downlight', (xc + dx, 41.0 + dy, 11.19), 0.07, 0.01, downlight, segments=16) for dx in (-1.6, 1.6) for dy in (-2.5, 2.5)]
 place('sofa_03', 31.0, 34.6, 6.53, 180); place('potted_plant_02', 36.8, 34.8, 6.53)
 furniture += [slab('bed', 34.4, 36.6, 30.8, 33.0, 6.53, 7.05, cushion)]
@@ -455,7 +455,7 @@ for x, y in ((-10.5, 28.5), (-10.5, 30), (14.5, 28.8), (21.5, 24.5), (21.5, 18),
     place('potted_plant_02', x, y, 6.5, rnd.uniform(0, 360))       # pots give the deck its scale
 place('potted_plant_02', -24.6, 33.0, 7.4); place('potted_plant_02', 18.6, 33.0, 7.4)
 for xc, mood in ((26.3, 0.6), (31.0, 0.15), (35.7, 0.45)):
-    rooms.append((b3d.light('AREA', (xc, 31.0, 10.0), energy=0, size=3.6, size_y=8.0, kelvin=4000), 520 * mood))
+    rooms.append((b3d.light('AREA', (xc, 31.0, 10.0), energy=0, size=3.6, size_y=8.0, kelvin=4000), 800 * mood))
 furniture += lounge[2:] + loungers + dining
 for k, o in enumerate(furniture):
     parts.append((o, 46 + 14 * k / len(furniture)))
