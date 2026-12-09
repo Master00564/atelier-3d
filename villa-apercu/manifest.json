@@ -1,6 +1,6 @@
 {
  "job": "villa-apercu",
- "envoye": "1796786393.376",
+ "envoye": "1796788266.691",
  "sortie": "images",
  "images_rendues": 6,
  "rendu": {
@@ -10,8 +10,8 @@
   "size": "1600x900",
   "samples": 24,
   "machines": 6,
-  "s_par_image_median": 106.5,
-  "s_par_image_max": 137.0,
+  "s_par_image_median": 115.8,
+  "s_par_image_max": 136.1,
   "notes": {
    "tree_size_m": [
     24.4,
@@ -23,9 +23,9 @@
     "variants": 1,
     "copies_per_density_unit": 34574
    },
-   "scatter_lawn_model_shrub_02": {
+   "scatter_lawn_model_jacaranda_tree": {
     "seeded_area_m2": 6361.7,
-    "variants": 4,
+    "variants": 1,
     "copies_per_density_unit": 6362
    },
    "rock_size_m": [
@@ -42,9 +42,9 @@
  },
  "planche": [
   "f001",
-  "f040",
-  "f080",
-  "f104",
+  "f060",
+  "f092",
+  "f108",
   "f124",
   "f144"
  ],
