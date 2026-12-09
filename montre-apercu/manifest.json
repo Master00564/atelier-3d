@@ -1,17 +1,17 @@
 {
  "job": "montre-apercu",
- "envoye": "1796781053.639",
+ "envoye": "1796781947.619",
  "sortie": "images",
- "images_rendues": 4,
+ "images_rendues": 2,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
   "size": "1600x900",
   "samples": 24,
-  "machines": 4,
-  "s_par_image_median": 17.9,
-  "s_par_image_max": 23.5,
+  "machines": 2,
+  "s_par_image_median": 65.3,
+  "s_par_image_max": 65.3,
   "notes": {
    "glow_inputs": [
     "Image",
@@ -50,15 +50,13 @@
  },
  "planche": [
   "f001",
-  "f024",
-  "f048",
-  "f072"
+  "f048"
  ],
  "jeux": [
   1280
  ],
  "nommage": "<largeur>/i000.webp",
  "poids_mo": {
-  "1280": 0.1
+  "1280": 0.0
  }
 }
