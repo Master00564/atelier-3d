@@ -199,6 +199,7 @@ class Scene:
         Freestyle is switched off for those frames: it rebuilds every instance (grass, trees) and fills the memory."""
         self.sc.render.use_freestyle = True
         fs = self.sc.view_layers[0].freestyle_settings
+        fs.use_culling = True                      # only what the camera sees enters Freestyle's memory
         lineset = fs.linesets[0] if len(fs.linesets) else fs.linesets.new('b3d')
         if exclude:
             col = bpy.data.collections.new('b3d_no_lines')
@@ -476,7 +477,7 @@ def scatter(surface, source, density=50.0, scale=(0.7, 1.3), seed=0, align=False
         merged = copies[0]
         merged.data.transform(Matrix.Translation(-source.matrix_world.translation) @ merged.matrix_world)
         merged.matrix_world = Matrix()
-        merged.name = f'{source.name}_scatter'
+        merged.name, merged.location = f'{source.name}_scatter', (0, 0, -500)   # instances ignore its place; out of every shot
         source = merged
     sock(rot, 'Max', 'VECTOR').default_value = (0, 0, 2 * math.pi)
     sock(size, 'Min', 'VALUE').default_value, sock(size, 'Max', 'VALUE').default_value = scale

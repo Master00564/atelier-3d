@@ -120,13 +120,13 @@ for o in (tree, *tree.children_recursive, rock, *rock.children_recursive, *[x fo
     o.hide_render = True                                                 # sources out of shot; their copies render
 for obj in trees:
     b3d.appear(obj, random.randint(96, 112), length=16, mode='grow')
-for obj in rocks:
-    b3d.appear(obj, 60, length=2, mode='pop')
+for obj in rocks:                                                        # after the lines are off: Freestyle would rebuild each copy
+    b3d.appear(obj, 86, length=4, mode='pop')
 s.note('rock_size_m', [round(v, 1) for v in b3d.bounds([rocks[0]])[1]])
 
 b3d.marks(circles=[((x, y), 12 * sc) for (x, y), sc in tree_spots],   # crown ~ 24 m x scale
           lines=[[(-40, 150), (-40, SHORE), (120, SHORE)], [(-42.5, 150), (-42.5, SHORE - 2.5), (120, SHORE - 2.5)],
-                        [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]], fade=(60, 96))
+                 [(8.7, SHORE), (8.7, SHORE - 24), (11.3, SHORE - 24), (11.3, SHORE)]], fade=(60, 96))
 
 # ---------------------------------------------------------------- model -> real, void -> sunset, lines fading out
 built = [stone, stucco, teak, oak_floor, concrete, frame_mat, glass, water, tiles]
