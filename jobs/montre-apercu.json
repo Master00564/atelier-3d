@@ -1,18 +1,18 @@
 {
  "scene": "scenes/montre-apercu.py",
  "nb_images": 144,
- "images": "1,48,96",
+ "images": "1,40,60,96",
  "sortie": "images",
  "largeur": 1600,
  "format": 1.7777777777777777,
  "qualite": "haute",
  "echantillons": 24,
  "guidage": false,
- "lots": 3,
+ "lots": 4,
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796784380.134",
+ "envoye": "1796786781.174",
  "jeux": [
   [
    1280,
