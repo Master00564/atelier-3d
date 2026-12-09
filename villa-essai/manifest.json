@@ -1,6 +1,6 @@
 {
  "job": "villa-essai",
- "envoye": "1796782825.756",
+ "envoye": "1796783320.301",
  "sortie": "images",
  "images_rendues": 6,
  "rendu": {
@@ -10,13 +10,23 @@
   "size": "640x360",
   "samples": 1,
   "machines": 6,
-  "s_par_image_median": 9.9,
-  "s_par_image_max": 21.7,
+  "s_par_image_median": 8.8,
+  "s_par_image_max": 20.0,
   "notes": {
-   "scatter_lawn": {
-    "seeded_area_m2": 2827.4,
-    "instances_per_density_unit": 2827
+   "tree_size_m": [
+    24.4,
+    19.2,
+    19.5
+   ],
+   "scatter_hills": {
+    "seeded_area_m2": 68917.4,
+    "instances_per_density_unit": 68917
    },
+   "rock_size_m": [
+    0.8,
+    0.9,
+    0.2
+   ],
    "hdri_sun": {
     "elevation_deg": 4.1,
     "turn_deg": 224.8
