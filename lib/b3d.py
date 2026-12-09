@@ -757,8 +757,8 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None
                 b = (c_ + 1) % ring
                 faces.append((r_ * ring + c_, r_ * ring + b, (r_ + 1) * ring + b, (r_ + 1) * ring + c_))
                 slots.append(1)
-        n, made = 3600 if cyp else 1100, 0
-        ln = 0.055 * height if cyp else 0.2 * height
+        n, made = 5200 if cyp else 1100, 0
+        ln = 0.045 * height if cyp else 0.2 * height
         while made < n:
             t, a = rnd.random(), rnd.uniform(0, 2 * math.pi)
             r = radius(t, a)
@@ -770,7 +770,7 @@ def plant(kind='cypress', height=10.0, width=None, seed=0, leaf=None, bloom=None
                  ln * rnd.uniform(0.09, 0.16), 0)
             made += 1
         if cyp:
-            tuft(Vector((0, 0, -0.05)), Vector((0, 0, 1)), 0.5 * height, 0.06 * w, 3)
+            tuft(Vector((0, 0, -0.12 * height)), Vector((0, 0, 1)), 0.45 * height, 0.12 * w, 3)      # the trunk, rooted
     me = bpy.data.meshes.new(kind)
     me.from_pydata([tuple(v) for v in verts], [], faces)
     me.polygons.foreach_set('material_index', slots)
@@ -970,6 +970,25 @@ def seabed(mat, deep=(0.02, 0.32, 0.36), depth=5.0, name='seabed'):
     mix.inputs[7].default_value = (*deep[:3], 1)
     l.new(span.outputs[0], mix.inputs['Factor']); l.new(mix.outputs[2], bc)
     return m
+
+
+def ripples(mats, frames, waves=((3.0, 0.07), (0.35, 0.012)), speed=0.5):
+    """Wind on water: moving bumps at several scales, (length, height) in metres, added to a water material. A mirror
+    with geometry waves alone reads as a matte sheet; ripples break lamps and the sun into long glints (jury, 09/12)."""
+    for m in mats:
+        n, l = m.node_tree.nodes, m.node_tree.links
+        geo, last = n.new('ShaderNodeNewGeometry'), None
+        for length, height in waves:
+            nz, bump = n.new('ShaderNodeTexNoise'), n.new('ShaderNodeBump')
+            nz.noise_dimensions = '4D'
+            nz.inputs['Scale'].default_value, nz.inputs['Detail'].default_value = 1 / length, 2.0
+            bump.inputs['Distance'].default_value = height
+            key(nz.inputs['W'], 'default_value', [(1, 0.0), (frames + 1, frames / 24 * speed)], interp='LINEAR')
+            l.new(geo.outputs['Position'], nz.inputs['Vector']); l.new(nz.outputs['Fac'], bump.inputs['Height'])
+            if last:
+                l.new(last, bump.inputs['Normal'])
+            last = bump.outputs['Normal']
+        l.new(last, next(x for x in n if x.type == 'BSDF_PRINCIPLED').inputs['Normal'])
 
 
 def water(color=(0.35, 0.85, 0.85), density=0.15, name='water', rough=0.02):
