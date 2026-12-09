@@ -1,8 +1,8 @@
 {
  "job": "boucle-c18ec6f4",
- "envoye": "1796824258.773",
+ "envoye": "1796839821.480",
  "sortie": "boucle",
- "images_rendues": 144,
+ "images_rendues": 240,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
@@ -10,13 +10,13 @@
   "size": "1280x720",
   "samples": 24,
   "machines": 20,
-  "s_par_image_median": 15.5,
-  "s_par_image_max": 26.2,
+  "s_par_image_median": 13.7,
+  "s_par_image_max": 28.9,
   "notes": {
    "hand_hours_deg": 305.0,
    "hand_minutes_deg": 60.0,
    "hand_secondes_deg": 210.0,
-   "crystal_radius_vs_case": 0.85,
+   "yaw_at_quarter_deg": 63.0,
    "size_m": [
     0.058,
     0.016,
@@ -27,28 +27,28 @@
  },
  "planche": [
   "f001",
-  "f014",
-  "f027",
-  "f040",
-  "f053",
+  "f023",
+  "f044",
   "f066",
-  "f079",
-  "f092",
-  "f105",
-  "f118",
+  "f088",
+  "f110",
   "f131",
-  "f144"
+  "f153",
+  "f175",
+  "f197",
+  "f218",
+  "f240"
  ],
  "psnr_db": {
-  "boucle.mp4": 39.859256,
-  "boucle.webm": 41.49946
+  "boucle.mp4": 33.380637,
+  "boucle.webm": 39.969342
  },
- "duree_s": 6.0,
+ "duree_s": 10.0,
  "video": "boucle.mp4",
  "video_webm": "boucle.webm",
  "poster": "poster.webp",
  "poids_mo": {
-  "boucle.mp4": 0.31,
-  "boucle.webm": 0.24
+  "boucle.mp4": 0.98,
+  "boucle.webm": 0.67
  }
 }
