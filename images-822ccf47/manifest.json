@@ -1,17 +1,17 @@
 {
  "job": "images-822ccf47",
- "envoye": "1796821375.502",
+ "envoye": "1796821553.665",
  "sortie": "images",
  "images_rendues": 1,
  "rendu": {
   "engine": "CYCLES",
   "device": "CPU",
   "look": "AgX - High Contrast",
-  "size": "640x360",
-  "samples": 1,
+  "size": "1600x900",
+  "samples": 24,
   "machines": 1,
-  "s_par_image_median": 3.7,
-  "s_par_image_max": 3.7,
+  "s_par_image_median": 57.8,
+  "s_par_image_max": 57.8,
   "notes": {
    "size_m": [
     0.78,
