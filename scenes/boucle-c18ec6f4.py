@@ -123,8 +123,9 @@ b3d.hdri('studio_small_09', strength=0.5, background=(0, 0, 0))
 c, size = b3d.bounds([watch])
 d = 1.5 * size.length
 lamps = b3d.rig('strips', [watch], power=0.9) + b3d.rig('studio', [watch], power=0.45)
-for lp, k in zip(lamps, (0.5, 0.2, 1.0, 0.25)):             # the right rim burnt the engraved edge white; the front fill
-    lp.data.energy *= k                                      # flattened the dial: the softbox at upper left shades it
+for lp, k in zip(lamps, (0.15, 0.12, 1.0, 0.25)):           # the rims low: in a full turn the polished back mirrors each
+    lp.data.energy *= k                                      # of them straight at the camera (0.5 burnt 12 % of the case);
+                                                             # the front fill too: the softbox at upper left shades the dial
 lamps.append(b3d.light('AREA', tuple(c + Vector((0, -0.6, -0.9)) * d), energy=9 * d * d, size=0.8 * d, color=(1.0, 0.88, 0.72),
                        target=tuple(c)))                    # a warm card from below: the lower case no longer dies in black
 b3d.link_lights(lamps, list(part.values()))                 # the metal and the dial take them, the crystal does not
