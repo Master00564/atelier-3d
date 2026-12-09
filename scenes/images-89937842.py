@@ -54,7 +54,12 @@ for o in pieces:
 c, size = b3d.bounds([lustre])
 bulbs = [(o, lo, hi) for o, lo, hi in dims
          if 0.025 < hi.z - lo.z < 0.12 and max(hi.x - lo.x, hi.y - lo.y) < 0.045 and (hi.z - lo.z) > 1.3 * max(hi.x - lo.x, hi.y - lo.y)]
+sleeves_and_flames = len(bulbs)                                                # flame bulbs sit on candle sleeves of the same size:
+bulbs = [(o, lo, hi) for o, lo, hi in bulbs                                   # a flame is the one with another candidate just below it
+         if any(abs(lo2.z - lo.z) > 0.01 and abs(hi2.z - lo.z) < 0.02 and abs((lo2.x + hi2.x - lo.x - hi.x) / 2) < 0.015
+                and abs((lo2.y + hi2.y - lo.y - hi.y) / 2) < 0.015 for o2, lo2, hi2 in bulbs if o2 is not o)]
 s.note('pieces', len(pieces))
+s.note('candidates', sleeves_and_flames)
 s.note('bulbs_found', len(bulbs))
 s.note('bulb_sizes_cm', sorted({(round(100 * (hi.x - lo.x)), round(100 * (hi.z - lo.z))) for _, lo, hi in bulbs})[:12])
 glow = b3d.preset('ceramic', rgba=(1.0, 0.93, 0.82, 1), name='bulb_lit', emission=6.0)
