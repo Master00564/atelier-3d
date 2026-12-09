@@ -61,12 +61,14 @@ b3d.key(glow_in, 'default_value', [(1, 0.0), (104, 0.0), (128, 1.5)])
 
 # ---------------------------------------------------------------- planting: one import per species, linked copies around
 random.seed(4)
-tree, shrub = b3d.model('island_tree_01', (14, 10, 0)), b3d.model('shrub_03', (-12, 8, 0))
-spots = [(x, y) for x, y in ((random.uniform(-30, 30), random.uniform(-6, 34)) for _ in range(40))
-         if abs(x) > 13 or y > 9][:14]
-for k, (x, y) in enumerate(spots):
-    b3d.instance(tree if k % 3 else shrub, (x, y, 0), turn=random.uniform(0, 360), scale=random.uniform(0.8, 1.2))
-for obj in [o for o in bpy.data.objects if o.parent is None and o.name.startswith('model_')]:   # originals and copies
+species = [b3d.model(i, (0, 60 + 5 * k, 0)) for k, i in enumerate(('shrub_02', 'shrub_03', 'shrub_04'))]
+spots = [(x, y) for x, y in ((random.uniform(-26, 26), random.uniform(-8, 28)) for _ in range(90))
+         if abs(x) > 12.5 or y > 8][:40]
+for k, (x, y) in enumerate(spots):   # light shrubs (8-27 k triangles), scaled into bushes and small trees
+    b3d.instance(species[k % 3], (x, y, 0), turn=random.uniform(0, 360), scale=random.uniform(1.5, 3.5))
+for sp in species:
+    sp.hide_render = True                                              # the originals stay out of shot
+for obj in [o for o in bpy.data.objects if o.parent is None and o.name.startswith('model_') and o not in species]:
     b3d.appear(obj, 104, length=20, mode='grow')                      # the garden grows in with the real look
 
 # ---------------------------------------------------------------- light and camera
