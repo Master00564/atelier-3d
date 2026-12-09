@@ -41,8 +41,9 @@ radius = (max(v.x for v in case) - min(v.x for v in case)) / 2 * 0.85
 crystal = b3d.disc('crystal', (0, 0, 0), radius, radius * 0.02, b3d.preset('window', name='crystal'))
 crystal.parent, crystal.location, crystal.rotation_euler = watch, (pivot.x, front - radius * 0.02, pivot.z), (math.radians(90), 0, 0)
 
-# exploded view: the crystal leads towards the camera (ahead of the hands, at most 0.036), the hands follow, the ring and crown rise
-b3d.explode([(crystal, (0, -0.045, 0))] + b3d.spread(hands, direction=(0, -1, 0), step=0.012)
+# exploded view: the hands float out one after the other, the ring and the crown rise, then all close. The crystal stays:
+# flying, it turns edge-on and mirrors the strip lights (~100 %): a white blob (09/12/2026)
+b3d.explode(b3d.spread(hands, direction=(0, -1, 0), step=0.012)
             + [(part['pocket_watch_ring'], (0, 0, 0.018)), (part['pocket_watch_button'], (0, -0.006, 0.014))],
             out=(24, 60), back=(96, 132))
 b3d.key(part['pocket_watch_hand_secondes'], 'rotation_euler', [(1, (0, 0, 0)), (N + 1, (0, 2 * math.pi, 0))], interp='LINEAR')
