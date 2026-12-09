@@ -1,16 +1,16 @@
 {
  "scene": "scenes/boucle-c18ec6f4.py",
- "nb_images": 96,
+ "nb_images": 144,
  "images": "all",
  "sortie": "boucle",
- "largeur": 1080,
+ "largeur": 1280,
  "format": 1.7777777777777777,
  "qualite": "haute",
  "echantillons": 24,
  "guidage": false,
- "lots": 3,
+ "lots": 14,
  "fps_rendu": 24,
  "fps": 24,
  "extensions": [],
- "envoye": "1796771703.257"
+ "envoye": "1796778753.101"
 }
