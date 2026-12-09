@@ -1,7 +1,7 @@
 {
  "scene": "scenes/images-c18ec6f4.py",
  "nb_images": 144,
- "images": "1,37,73,109",
+ "images": "1,37,73",
  "sortie": "images",
  "largeur": 1280,
  "format": 1.7777777777777777,
@@ -12,5 +12,5 @@
  "fps_rendu": 12,
  "fps": 24,
  "extensions": [],
- "envoye": "1796822492.908"
+ "envoye": "1796823149.091"
 }

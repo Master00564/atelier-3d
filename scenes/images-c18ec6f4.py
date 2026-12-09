@@ -51,6 +51,7 @@ for k, target in (('hours', 305.0), ('minutes', 60.0), ('secondes', 210.0)):   #
     if abs((clock(hands[k]) - target + 180) % 360 - 180) > 2:   # the axis turned the other way: go back and beyond
         turn(hands[k], -2 * delta)
     s.note(f'hand_{k}_deg', round(clock(hands[k]), 1))
+    hands[k].visible_shadow = False   # raised hands lit by strips cast long dark copies of themselves on the dial (09/12)
 
 # the model's own glass (inside the frame mesh, material pocket_watch_glass) is 30 % opaque white with smudged roughness:
 # that milky, stained layer was the "dirty dial" of every earlier render (09/12). It goes; a clean thin crystal replaces it,
@@ -73,7 +74,9 @@ s.note('crystal_radius_vs_case', round(radius / ((max(v.x for v in case) - min(v
 
 # light: a dim studio for soft reflections (the camera sees black), strips for the lines of light, a sweep that circles
 b3d.hdri('studio_small_09', strength=0.15, background=(0, 0, 0))
-strips = b3d.rig('strips', [watch], power=1.4)
+strips = b3d.rig('strips', [watch], power=1.2)
+for lp, k in zip(strips, (0.55, 0.55, 1.0, 3.0)):   # rims softer (at 26 deg they burn the case edge), the front fill on the dial
+    lp.data.energy *= k                              # stronger: measured 09/12, edge glare 1.9 % > 1.5 and dial too dim
 c, size = b3d.bounds([watch])
 d = 3.2 * size.length / 2
 orbit = b3d.empty('orbit', tuple(c))
@@ -95,6 +98,6 @@ loc, aim = b3d.frame([watch], direction=tuple(view), lens=100, fill=0.72)
 far = tuple(a + (b - a) * 1.06 for a, b in zip(aim, loc))      # a slow push-in and back: alive, and the loop still closes
 b3d.camera(path=[(1, far), (N // 2 + 1, loc), (N + 1, far)], target=[(1, aim)], lens=100, focus=crystal, fstop=8.0)
 s.note('size_m', [round(v, 3) for v in size])
-s.glow(strength=0.15, threshold=1.0)                       # more bloom burns the case edge into a halo (09/12)
+s.glow(strength=0.1, threshold=1.0)                        # more bloom burns the case edge into a halo (09/12)
 s.motion_blur(0.5)
 s.render()
