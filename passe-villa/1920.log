@@ -1,0 +1,55 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:772
+load_backend: loaded CPU backend from /home/runner/work/atelier-3d/atelier-3d/moteur/libggml-cpu-sapphirerapids.so
+[I] Detected model family: Flux.2 klein (flux.gguf) --- generation.cpp:139
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4101.40 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 4076.43 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.43 MiB --- model_runtime.cpp:504
+[I] loading 108/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |##################################################| 108/108 - 326.68MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_encode completed in 66.74 s --- executor.cpp:249
+[I] loading 298/398 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/qwen.gguf --- model_loader.cpp:1226
+  |####################                              | 119/298 -   4.92GB/s[K  |#############################################     | 265/298 -   6.70GB/s[K  |##################################################| 298/298 -   5.10GB/s[K
+[I] loading tensors completed, taking 0.60s (read: 0.46s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 23.82 s --- executor.cpp:249
+[I] running in Flux FLOW mode --- denoising_parameterization.cpp:72
+[I] get_sigmas with Flux2 scheduler --- denoiser.hpp:1188
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] loading 149/149 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/flux.gguf --- model_loader.cpp:1226
+  |#                                                 |   2/149 -   0.00MB/s[K  |#######################                           |  66/149 -   6.02GB/s[K  |####################################              | 106/149 -   6.13GB/s[K  |################################################# | 146/149 -   6.10GB/s[K  |##################################################| 149/149 -   4.98GB/s[K
+[I] loading tensors completed, taking 0.80s (read: 0.63s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+  |============>                                     | 1/4 - 947.15s/it - ETA 47:21[K  |=========================>                        | 2/4 - 958.31s/it - ETA 31:45[K  |=====================================>            | 3/4 - 928.64s/it - ETA 15:44[K  |==================================================| 4/4 - 953.88s/it[K
+[I] sample completed in 3788.05 s --- executor.cpp:249
+[I] loading 140/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/140 -   0.00MB/s[K  |##################################################| 140/140 - 473.22MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.02s, memcpy: 0.00s, convert: 0.05s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[W] host memory precheck estimated 13846769664 bytes available for 13908295744 host bytes and 0 pending device commit bytes (latest available physical RAM 14920511488 bytes, process commit -1 bytes). Trying allocation --- residency_capacity.cpp:250
+[I] vae_decode completed in 321.83 s --- executor.cpp:249
+[I] save result image 0 to 'sortie/1920.png' (success) --- main.cpp:480
+[I] 1/1 images saved --- main.cpp:556
+	Command being timed: "moteur/sd-cli --diffusion-model poids/flux.gguf --llm poids/qwen.gguf --vae poids/vae.safetensors -r entree.png -p Turn this 3D render into a real photograph of the same place, taken by a professional architecture drone photographer a few minutes before sunset. Keep exactly the same camera, framing, villa, roof line, windows, terrace, swimming pool, dry-stone walls, wooden pier, shoreline, hill and mountains: nothing moves, nothing is added to the building. Replace only the look: dense silvery olive trees with thick twisted trunks lit from below by small warm garden lamps, lush Mediterranean garden with varied plants, hill covered with real olive trees and shrubs, golden light from the low sun on the left, glowing warm interiors, luminous turquoise pool, deep teal sea with small waves and long golden reflections, wet limestone rocks. Natural contrast, sharp detail, no text, no people. --cfg-scale 1.0 --sampling-method euler --steps 4 --diffusion-fa -W 1920 -H 1088 -s 7 -t 4 -o sortie/1920.png"
+	User time (seconds): 16466.83
+	System time (seconds): 27.35
+	Percent of CPU this job got: 392%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 1:10:01
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 14111340
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 19
+	Minor (reclaiming a frame) page faults: 13784174
+	Voluntary context switches: 1643
+	Involuntary context switches: 2256834
+	Swaps: 0
+	File system inputs: 195160
+	File system outputs: 10232
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
