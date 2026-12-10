@@ -1,0 +1,93 @@
+name: objet3d
+# One photo pushed to objets3d/<name>.png (transparent background) becomes a textured 3D object, on CPU only.
+# Engine: localai-org/trellis2cpp (MIT, C++/ggml) with Microsoft's TRELLIS.2 weights (MIT) and Meta's DINOv3 encoder
+# (DINOv3 License). No NVIDIA code. The result is committed to the `rendus` branch, in objet-<name>/.
+on:
+  push:
+    paths: ["objets3d/**.png"]
+  workflow_dispatch:
+    inputs:
+      nom: {description: "Name of objets3d/<name>.png", required: true}
+
+permissions:
+  contents: write
+
+env:
+  MOTEUR: 2f3e6e26edbbaaf8ce93d092f16f46968a366a6a
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      noms: ${{ steps.p.outputs.noms }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 2}
+      - id: p
+        run: |
+          n="${{ inputs.nom }}"
+          [ -n "$n" ] || n=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- objets3d | grep '\.png$' | xargs -rn1 basename | sed 's/\.png$//')
+          echo "noms=$(printf '%s\n' $n | jq -Rnc '[inputs | select(length>0)]')" >> "$GITHUB_OUTPUT"
+
+  objet:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 358
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        nom: ${{ fromJSON(needs.plan.outputs.noms) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: {go-version: "1.24", cache: false}
+      - name: Machine and swap
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)|Flags' | cut -c1-900; free -g; df -h / /mnt
+          sudo fallocate -l 24G /mnt/echange && sudo chmod 600 /mnt/echange && sudo mkswap -q /mnt/echange && sudo swapon /mnt/echange
+          sudo mkdir -p /mnt/t2 && sudo chown "$USER" /mnt/t2
+      - name: Engine
+        run: |
+          git init -q /mnt/t2/moteur && cd /mnt/t2/moteur && git remote add origin https://github.com/localai-org/trellis2cpp.git
+          git fetch -q --depth 1 origin $MOTEUR && git checkout -q FETCH_HEAD && git submodule update -q --init --depth 1
+          sudo apt-get install -y -qq ninja-build > /dev/null
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON > cmake.log && cmake --build build -j > ninja.log || { tail -40 ninja.log; exit 1; }
+          cd server && go build -o serveur . && find /mnt/t2/moteur/build -name 'libtrellis2.so*'
+      - name: Weights (Hugging Face, public)
+        run: |
+          mkdir -p /mnt/t2/poids && cd /mnt/t2/poids
+          b=https://huggingface.co/LocalAI-io
+          for f in dinov3-vitl16-pretrain-lvd1689m-GGUF/dino_f16 TRELLIS-image-large-GGUF/ss_dec_f16 TRELLIS.2-4B-GGUF/ss_flow_f16 TRELLIS.2-4B-GGUF/slat_flow_f16 TRELLIS.2-4B-GGUF/shape_dec_f16 TRELLIS.2-4B-GGUF/shape_enc_f16 TRELLIS.2-4B-GGUF/tex_dec_f16 TRELLIS.2-4B-GGUF/tex_slat_flow_512_f16; do
+            echo "$b/${f%/*}/resolve/main/${f#*/}.gguf"; done | xargs -P 4 -I{} curl -sSL --fail --retry 4 -O {}
+          ls -la
+      - name: Photo to 3D object
+        run: |
+          mkdir -p sortie && cd /mnt/t2/moteur/server
+          TRELLIS2_N_THREADS=$(nproc) TRELLIS2_TIMING=1 ./serveur -lib "$(find /mnt/t2/moteur/build -name 'libtrellis2.so' | head -1)" -ggufs /mnt/t2/poids -no-1024 -store /mnt/t2/gen > /mnt/t2/serveur.log 2>&1 &
+          p=$!; u=http://localhost:8742
+          for i in $(seq 120); do curl -sf $u/api/info && break; kill -0 $p || { tail -50 /mnt/t2/serveur.log; exit 1; }; sleep 5; done; echo; free -g
+          id=$(curl -sf -F "image=@$GITHUB_WORKSPACE/objets3d/${{ matrix.nom }}.png" -F quality=512 -F background=keep -F seed=42 $u/api/generate | tee /dev/stderr | jq -r .id)
+          avant=""
+          while :; do
+            j=$(curl -sf $u/api/job/$id) || { kill -0 $p || { echo "server stopped"; tail -60 /mnt/t2/serveur.log; exit 1; }; sleep 20; continue; }
+            e=$(echo "$j" | jq -r '"\(.state) \(.stage // "") \(.step)/\(.total)"')
+            [ "$e" = "$avant" ] || { echo "$(date +%H:%M:%S) $e | $(free -m | awk '/Mem/{print $3" MB"} /Swap/{print "swap "$3" MB"}' | xargs)"; avant="$e"; }
+            case "$e" in done*) break;; error*) echo "$j" | jq -r .error; tail -60 /mnt/t2/serveur.log; exit 1;; esac
+            sleep 15
+          done
+          cd "$GITHUB_WORKSPACE/sortie"
+          curl -sf "$u/api/job/$id" | jq 'del(.thumbnail)' > mesures.json
+          curl -sf "$u/api/glb/$id?components=tiny" -o "${{ matrix.nom }}.glb"; ls -la; jq .stageTimings mesures.json
+      - name: Keep the log and commit to the rendus branch
+        if: always()
+        run: |
+          mkdir -p sortie; tail -c 60000 /mnt/t2/serveur.log > sortie/serveur.log || true
+          nom="objet-${{ matrix.nom }}"; url="https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          for essai in 1 2 3 4 5; do
+            rm -rf branche; git clone -q --depth 1 --branch rendus "$url" branche
+            rm -rf "branche/$nom" && cp -r sortie "branche/$nom" && git -C branche add -A
+            git -C branche -c user.name=atelier-3d -c user.email=atelier-3d@users.noreply.github.com commit -qm "Objet ${{ matrix.nom }}" && git -C branche push -q origin rendus && exit 0
+            sleep $((RANDOM % 10 + 5))
+          done
+          exit 1
