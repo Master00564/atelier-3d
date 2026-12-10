@@ -1,0 +1,27 @@
+2026/12/10 00:50:48 models loaded, backend: CPU, qualities: 512 fine (+ coarse), PBR: true
+2026/12/10 00:50:48 listening on :8742
+[ss_flow] build=1.3 alloc=0.5 upload=4.8 compute=81945.1 read=0.0 total=81951.7 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.6 compute=82310.0 read=0.0 total=82314.6 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.6 compute=81290.0 read=0.0 total=81294.6 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.7 compute=81211.2 read=0.0 total=81215.9 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.9 compute=81419.1 read=0.0 total=81424.0 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.6 compute=77457.9 read=0.0 total=77462.4 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.7 compute=78356.8 read=0.0 total=78361.4 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.5 compute=76881.0 read=0.0 total=76885.5 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.5 compute=76947.9 read=0.0 total=76952.3 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.3 compute=77186.2 read=0.0 total=77190.5 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.8 compute=78997.8 read=0.0 total=79002.6 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.6 compute=79975.4 read=0.0 total=79980.0 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.7 compute=78957.7 read=0.0 total=78962.3 ms
+[ss_flow] build=0.7 alloc=0.5 upload=3.8 compute=82159.0 read=0.0 total=82163.9 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.7 compute=81187.7 read=0.0 total=81192.3 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.7 compute=81845.0 read=0.0 total=81849.6 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.6 compute=81907.4 read=0.0 total=81912.0 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.6 compute=80582.3 read=0.0 total=80586.9 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.7 compute=80706.3 read=0.0 total=80711.0 ms
+[ss_flow] build=0.5 alloc=0.4 upload=3.6 compute=80123.2 read=0.0 total=80127.8 ms
+[ss_flow] build=0.6 alloc=0.4 upload=3.9 compute=79228.4 read=0.0 total=79233.3 ms
+[ss_flow] build=0.6 alloc=0.5 upload=3.8 compute=78800.8 read=0.0 total=78805.7 ms
+[shape_dec] nbr=540 graph=76398 gather=158 ms
+[shape_dec] nbr=484 graph=77487 gather=145 ms
+2026/12/10 01:43:30 job b7d98faed7594938 finished in 3160.3s (live preview: false): preprocess=0.0s, encoding image (DINOv3)=5.6s, sampling sparse structure=1760.0s, decoding occupancy=10.8s, sampling shape SLAT=728.4s, decoding shape=77.5s, extracting mesh=0.8s, sampling material=577.2s, saving generation=0.0s
