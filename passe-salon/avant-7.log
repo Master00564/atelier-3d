@@ -1,0 +1,54 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:772
+load_backend: loaded CPU backend from /home/runner/work/atelier-3d/atelier-3d/moteur/libggml-cpu-sapphirerapids.so
+[I] Detected model family: Flux.2 klein (flux.gguf) --- generation.cpp:139
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4101.40 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 4076.43 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.43 MiB --- model_runtime.cpp:504
+[I] loading 108/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/108 -   0.00MB/s[K  |##################################################| 108/108 - 328.31MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_encode completed in 68.83 s --- executor.cpp:249
+[I] loading 298/398 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/qwen.gguf --- model_loader.cpp:1226
+  |#                                                 |   1/298 -   0.00MB/s[K  |###################                               | 111/298 -   4.60GB/s[K  |##########################################        | 248/298 -   6.27GB/s[K  |##################################################| 298/298 -   5.12GB/s[K
+[I] loading tensors completed, taking 0.60s (read: 0.48s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 24.90 s --- executor.cpp:249
+[I] running in Flux FLOW mode --- denoising_parameterization.cpp:72
+[I] get_sigmas with Flux2 scheduler --- denoiser.hpp:1188
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] loading 149/149 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/flux.gguf --- model_loader.cpp:1226
+  |#                                                 |   2/149 -   0.00MB/s[K  |#######################                           |  66/149 -   5.99GB/s[K  |####################################              | 106/149 -   6.11GB/s[K  |##################################################| 149/149 -   6.44GB/s[K
+[I] loading tensors completed, taking 0.62s (read: 0.61s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+  |============>                                     | 1/4 - 585.02s/it - ETA 29:15[K  |=========================>                        | 2/4 - 598.25s/it - ETA 19:43[K  |=====================================>            | 3/4 - 576.43s/it - ETA 09:46[K  |==================================================| 4/4 - 575.81s/it[K
+[I] sample completed in 2335.57 s --- executor.cpp:249
+[I] loading 140/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/140 -   0.00MB/s[K  |##################################################| 140/140 - 470.86MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.02s, memcpy: 0.00s, convert: 0.05s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_decode completed in 141.61 s --- executor.cpp:249
+[I] save result image 0 to 'sortie/avant-7.png' (success) --- main.cpp:480
+[I] 1/1 images saved --- main.cpp:556
+	Command being timed: "moteur/sd-cli --diffusion-model poids/flux.gguf --llm poids/qwen.gguf --vae poids/vae.safetensors -r entree.png -p Turn this 3D render into a real photograph of the same room before renovation, an old French stone apartment left empty for years. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Worn grey floorboards covered with plaster dust, cracked plaster walls with torn faded wallpaper, chipped yellowed mouldings, stained old fireplace, peeling paint on the window frame, a folded stepladder against the wall, soft grey daylight, clean and dignified, not scary. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people. --cfg-scale 1.0 --sampling-method euler --steps 4 --diffusion-fa -W 1024 -H 1024 -s 7 -t 4 -o sortie/avant-7.png"
+	User time (seconds): 10095.26
+	System time (seconds): 18.96
+	Percent of CPU this job got: 393%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 42:51.77
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7348536
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 19
+	Minor (reclaiming a frame) page faults: 9916026
+	Voluntary context switches: 1627
+	Involuntary context switches: 1363089
+	Swaps: 0
+	File system inputs: 195328
+	File system outputs: 5064
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0

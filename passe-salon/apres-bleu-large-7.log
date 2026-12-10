@@ -1,0 +1,54 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:772
+load_backend: loaded CPU backend from /home/runner/work/atelier-3d/atelier-3d/moteur/libggml-cpu-sapphirerapids.so
+[I] Detected model family: Flux.2 klein (flux.gguf) --- generation.cpp:139
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4101.40 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 4076.43 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.43 MiB --- model_runtime.cpp:504
+[I] loading 108/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/108 -   0.00MB/s[K  |##################################################| 108/108 - 328.31MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_encode completed in 67.37 s --- executor.cpp:249
+[I] loading 298/398 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/qwen.gguf --- model_loader.cpp:1226
+  |#                                                 |   1/298 -   0.00MB/s[K  |###################                               | 112/298 -   4.70GB/s[K  |############################################      | 258/298 -   6.48GB/s[K  |##################################################| 298/298 -   5.11GB/s[K
+[I] loading tensors completed, taking 0.60s (read: 0.47s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 24.87 s --- executor.cpp:249
+[I] running in Flux FLOW mode --- denoising_parameterization.cpp:72
+[I] get_sigmas with Flux2 scheduler --- denoiser.hpp:1188
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] loading 149/149 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/flux.gguf --- model_loader.cpp:1226
+  |#                                                 |   2/149 -   0.00MB/s[K  |#######################                           |  66/149 -   5.99GB/s[K  |####################################              | 106/149 -   6.11GB/s[K  |##################################################| 149/149 -   6.48GB/s[K
+[I] loading tensors completed, taking 0.62s (read: 0.61s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+  |============>                                     | 1/4 - 589.95s/it - ETA 29:29[K  |=========================>                        | 2/4 - 581.81s/it - ETA 19:31[K  |=====================================>            | 3/4 - 591.81s/it - ETA 09:47[K  |==================================================| 4/4 - 591.43s/it[K
+[I] sample completed in 2355.05 s --- executor.cpp:249
+[I] loading 140/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/140 -   0.00MB/s[K  |##################################################| 140/140 - 473.22MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.02s, memcpy: 0.00s, convert: 0.05s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_decode completed in 140.14 s --- executor.cpp:249
+[I] save result image 0 to 'sortie/apres-bleu-large-7.png' (success) --- main.cpp:480
+[I] 1/1 images saved --- main.cpp:556
+	Command being timed: "moteur/sd-cli --diffusion-model poids/flux.gguf --llm poids/qwen.gguf --vae poids/vae.safetensors -r entree.png -p Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it with taste and leave the floor visible: a deep blue velvet armchair near the window, a light linen sofa on the left edge with one burnt orange cushion, a round walnut coffee table on a cream wool rug, a tall vase with olive branches. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people. --cfg-scale 1.0 --sampling-method euler --steps 4 --diffusion-fa -W 1360 -H 768 -s 7 -t 4 -o sortie/apres-bleu-large-7.png"
+	User time (seconds): 10167.45
+	System time (seconds): 17.04
+	Percent of CPU this job got: 393%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 43:08.31
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 7320876
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 23
+	Minor (reclaiming a frame) page faults: 8901047
+	Voluntary context switches: 1503
+	Involuntary context switches: 1405382
+	Swaps: 0
+	File system inputs: 195496
+	File system outputs: 5080
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
