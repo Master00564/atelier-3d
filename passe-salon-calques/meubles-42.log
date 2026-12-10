@@ -1,0 +1,28 @@
+[W] --diffusion-fa is deprecated; use --attn-type off,diffusion=flash instead. --- common.cpp:772
+load_backend: loaded CPU backend from /home/runner/work/atelier-3d/atelier-3d/moteur/libggml-cpu-sapphirerapids.so
+[I] Detected model family: Flux.2 klein (flux.gguf) --- generation.cpp:139
+[I] conv2d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] conv3d direct auto: CPU -> off (no implicit GEMM path) --- conv_direct.cpp:90
+[I] Diffusion model weights: 4101.40 MiB --- model_runtime.cpp:504
+[I] Conditioner model weights: 4076.43 MiB --- model_runtime.cpp:504
+[I] using VAE for encoding / decoding --- component_builders.cpp:187
+[I] VAE weights: 160.43 MiB --- model_runtime.cpp:504
+[I] loading 108/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |##################################################| 108/108 - 328.31MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.00s, memcpy: 0.00s, convert: 0.04s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] vae_encode completed in 58.73 s --- executor.cpp:249
+[I] loading 298/398 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/qwen.gguf --- model_loader.cpp:1226
+  |#                                                 |   1/298 -   0.00MB/s[K  |####################                              | 116/298 -   4.84GB/s[K  |############################################      | 259/298 -   6.47GB/s[K  |##################################################| 298/298 -   5.09GB/s[K
+[I] loading tensors completed, taking 0.61s (read: 0.46s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+[I] encode_prompt completed in 23.91 s --- executor.cpp:249
+[I] running in Flux FLOW mode --- denoising_parameterization.cpp:72
+[I] get_sigmas with Flux2 scheduler --- denoiser.hpp:1188
+[I] sampling started: method=euler, steps=4 --- sampling.cpp:59
+[I] loading 149/149 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/flux.gguf --- model_loader.cpp:1226
+  |#                                                 |   2/149 -   0.00MB/s[K  |#######################                           |  66/149 -   6.05GB/s[K  |####################################              | 107/149 -   6.35GB/s[K  |##################################################| 149/149 -   6.62GB/s[K
+[I] loading tensors completed, taking 0.61s (read: 0.60s, memcpy: 0.00s, convert: 0.00s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
+  |============>                                     | 1/4 - 591.54s/it - ETA 29:34[K  |=========================>                        | 2/4 - 580.03s/it - ETA 19:31[K  |=====================================>            | 3/4 - 602.22s/it - ETA 09:51[K  |==================================================| 4/4 - 598.94s/it[K
+[I] sample completed in 2372.78 s --- executor.cpp:249
+[I] loading 140/251 tensors from /home/runner/work/atelier-3d/atelier-3d/poids/vae.safetensors --- model_loader.cpp:1226
+  |#                                                 |   2/140 -   0.00MB/s[K  |##################################################| 140/140 - 473.22MB/s[K
+[I] loading tensors completed, taking 0.20s (read: 0.02s, memcpy: 0.00s, convert: 0.05s, copy_to_backend: 0.00s) --- model_loader.cpp:1490
