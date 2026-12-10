@@ -1,0 +1,83 @@
+[
+ {
+  "id": "apres-bleu-7",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it with taste and leave the floor visible: a deep blue velvet armchair near the window, a light linen sofa on the left edge with one burnt orange cushion, a round walnut coffee table on a cream wool rug, a tall vase with olive branches. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "apres-bleu-21",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it with taste and leave the floor visible: a deep blue velvet armchair near the window, a light linen sofa on the left edge with one burnt orange cushion, a round walnut coffee table on a cream wool rug, a tall vase with olive branches. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "apres-clair-7",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it lightly: one cream boucle armchair near the window, a slim oak side table with books, a large cream wool rug, a tall vase with olive branches on the mantel. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "apres-clair-21",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it lightly: one cream boucle armchair near the window, a slim oak side table with books, a large cream wool rug, a tall vase with olive branches on the mantel. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-7",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room before renovation, an old French stone apartment left empty for years. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Worn grey floorboards covered with plaster dust, cracked plaster walls with torn faded wallpaper, chipped yellowed mouldings, stained old fireplace, peeling paint on the window frame, a folded stepladder against the wall, soft grey daylight, clean and dignified, not scary. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-21",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room before renovation, an old French stone apartment left empty for years. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Worn grey floorboards covered with plaster dust, cracked plaster walls with torn faded wallpaper, chipped yellowed mouldings, stained old fireplace, peeling paint on the window frame, a folded stepladder against the wall, soft grey daylight, clean and dignified, not scary. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "apres-bleu-large-7",
+  "image": "large.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it with taste and leave the floor visible: a deep blue velvet armchair near the window, a light linen sofa on the left edge with one burnt orange cushion, a round walnut coffee table on a cream wool rug, a tall vase with olive branches. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1360,
+  "h": 768,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-large-7",
+  "image": "large.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room before renovation, an old French stone apartment left empty for years. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Worn grey floorboards covered with plaster dust, cracked plaster walls with torn faded wallpaper, chipped yellowed mouldings, stained old fireplace, peeling paint on the window frame, a folded stepladder against the wall, soft grey daylight, clean and dignified, not scary. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1360,
+  "h": 768,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "apres-bleu-q4-7",
+  "image": "carre.png",
+  "consigne": "Turn this 3D render into a real photograph of the same room, beautifully renovated in an old French stone apartment. Keep exactly the same camera, framing and perspective, the same room, the same tall window with its balcony railing, the same herringbone floor direction, the same wall mouldings, chair rail and fireplace: no wall, window or fireplace moves. Satin oak herringbone parquet, crisp white mouldings, warm white walls, pale marble fireplace with a thin brass mirror above it, sheer linen curtains, soft morning sun entering through the window, trees outside out of focus. Furnish it with taste and leave the floor visible: a deep blue velvet armchair near the window, a light linen sofa on the left edge with one burnt orange cushion, a round walnut coffee table on a cream wool rug, a tall vase with olive branches. Real photograph by a professional interior photographer, full frame, 28 mm, natural colours, fine detail, realistic shadows and contact shadows. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q4_0"
+ }
+]

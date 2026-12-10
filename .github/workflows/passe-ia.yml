@@ -1,7 +1,7 @@
 name: passe-ia
-# passes/<name>/image.png + consigne.txt + tailles.json -> the same picture made photographic by FLUX.2 klein 4B
+# passes/<name>/essais.json (one entry per machine: id, image, consigne, l, h, graine, modele) -> each picture made photographic by FLUX.2 klein 4B
 # (Apache 2.0), on CPU only: leejet/stable-diffusion.cpp (MIT), Qwen3-4B text encoder (Apache 2.0).
-# One machine per size. Result on the `rendus` branch, in passe-<name>/.
+# Result on the `rendus` branch, in passe-<name>/.
 on:
   push:
     paths: ["passes/**"]
@@ -20,14 +20,14 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       nom: ${{ steps.p.outputs.nom }}
-      tailles: ${{ steps.p.outputs.tailles }}
+      ids: ${{ steps.p.outputs.ids }}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 2}
       - id: p
         run: |
           n="${{ inputs.nom }}"; [ -n "$n" ] || n=$(git diff --name-only HEAD~1 HEAD -- passes | head -1 | cut -d/ -f2)
-          echo "nom=$n" >> "$GITHUB_OUTPUT"; echo "tailles=$(jq -c . "passes/$n/tailles.json")" >> "$GITHUB_OUTPUT"
+          echo "nom=$n" >> "$GITHUB_OUTPUT"; echo "ids=$(jq -c "[.[].id]" "passes/$n/essais.json")" >> "$GITHUB_OUTPUT"
 
   passe:
     needs: plan
@@ -37,34 +37,37 @@ jobs:
       fail-fast: false
       max-parallel: 20
       matrix:
-        t: ${{ fromJSON(needs.plan.outputs.tailles) }}
+        id: ${{ fromJSON(needs.plan.outputs.ids) }}
     steps:
       - uses: actions/checkout@v4
+      - name: Entry
+        run: |
+          jq --arg i "${{ matrix.id }}" '.[] | select(.id==$i)' "passes/${{ needs.plan.outputs.nom }}/essais.json" > e.json
+          echo "MODELE=$(jq -r .modele e.json)" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
-        with: {path: poids, key: "flux2-klein-4b-q8"}
+        with: {path: poids, key: "flux2-klein-4b-${{ env.MODELE }}"}
       - name: Engine and weights
         run: |
-          gh release download "$MOTEUR" -R leejet/stable-diffusion.cpp -p '*Linux-Ubuntu-24.04-x86_64.zip' -O moteur.zip && unzip -q moteur.zip -d moteur && find moteur -maxdepth 3 -type f | head -20
+          gh release download "$MOTEUR" -R leejet/stable-diffusion.cpp -p '*Linux-Ubuntu-24.04-x86_64.zip' -O moteur.zip && unzip -q moteur.zip -d moteur
           mkdir -p poids && cd poids
           prendre() { [ -s "$2" ] || curl -sSL --fail --retry 4 -o "$2" "https://huggingface.co/$1"; }
-          prendre leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q8_0.gguf flux.gguf &
-          prendre unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q8_0.gguf qwen.gguf &
+          prendre leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-$MODELE.gguf flux.gguf &
+          prendre unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-$MODELE.gguf qwen.gguf &
           prendre black-forest-labs/FLUX.2-klein-4B/resolve/main/vae/diffusion_pytorch_model.safetensors vae.safetensors &
           wait; ls -la
         env: {GH_TOKEN: "${{ github.token }}"}
       - name: Pass
         run: |
-          p="passes/${{ needs.plan.outputs.nom }}"; l=${{ matrix.t[0] }}; h=${{ matrix.t[1] }}; mkdir -p sortie
+          p="passes/${{ needs.plan.outputs.nom }}"; n="${{ matrix.id }}"; l=$(jq .l e.json); h=$(jq .h e.json); mkdir -p sortie
           lscpu | grep 'Model name'; pip install -q pillow
-          python3 -c "from PIL import Image; Image.open('$p/image.png').convert('RGB').resize(($l, $h), Image.LANCZOS).save('entree.png')"
+          python3 -c "from PIL import Image; Image.open('$p/$(jq -r .image e.json)').convert('RGB').resize(($l, $h), Image.LANCZOS).save('entree.png')"
           exe=$(find moteur -type f -name 'sd-cli' | head -1); chmod +x "$exe"; export LD_LIBRARY_PATH=$(dirname "$exe")
           debut=$(date +%s)
-          /usr/bin/time -v "$exe" --diffusion-model poids/flux.gguf --llm poids/qwen.gguf --vae poids/vae.safetensors -r entree.png -p "$(cat "$p/consigne.txt")" \
-            --cfg-scale 1.0 --sampling-method euler --steps 4 --diffusion-fa -W $l -H $h -s 7 -t "$(nproc)" -o "sortie/$l.png" > "sortie/$l.log" 2>&1 || { tail -40 "sortie/$l.log"; exit 1; }
-          echo "{\"largeur\": $l, \"hauteur\": $h, \"secondes\": $(($(date +%s) - debut)), \"memoire_go\": $(awk '/Maximum resident/{printf "%.1f", $NF/1e6}' "sortie/$l.log")}" | tee "sortie/$l.json"
+          /usr/bin/time -v "$exe" --diffusion-model poids/flux.gguf --llm poids/qwen.gguf --vae poids/vae.safetensors -r entree.png -p "$(jq -r .consigne e.json)"             --cfg-scale 1.0 --sampling-method euler --steps 4 --diffusion-fa -W $l -H $h -s $(jq .graine e.json) -t "$(nproc)" -o "sortie/$n.png" > "sortie/$n.log" 2>&1 || { tail -40 "sortie/$n.log"; exit 1; }
+          echo "{\"id\": \"$n\", \"secondes\": $(($(date +%s) - debut)), \"memoire_go\": $(awk '/Maximum resident/{printf "%.1f", $NF/1e6}' "sortie/$n.log")}" | tee "sortie/$n.json"
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: "t-${{ matrix.t[0] }}", path: sortie, retention-days: 1}
+        with: {name: "t-${{ matrix.id }}", path: sortie, retention-days: 1}
 
   ranger:
     needs: [plan, passe]
