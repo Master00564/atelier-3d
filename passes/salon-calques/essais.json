@@ -1,0 +1,110 @@
+[
+ {
+  "id": "vide-7",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Remove the sofa with its cushions, the round coffee table with everything on it, the blue armchair and the potted olive tree. Where they stood, show the wool rug, the oak herringbone parquet, the wall mouldings, the curtains and the window behind them, complete and clean, with the same soft morning sunlight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "vide-21",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Remove the sofa with its cushions, the round coffee table with everything on it, the blue armchair and the potted olive tree. Where they stood, show the wool rug, the oak herringbone parquet, the wall mouldings, the curtains and the window behind them, complete and clean, with the same soft morning sunlight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "vide-42",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Remove the sofa with its cushions, the round coffee table with everything on it, the blue armchair and the potted olive tree. Where they stood, show the wool rug, the oak herringbone parquet, the wall mouldings, the curtains and the window behind them, complete and clean, with the same soft morning sunlight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 42,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "meubles-7",
+  "image": "salon.png",
+  "consigne": "Keep only the blue velvet armchair and the round walnut coffee table with its books and vase from this photograph, exactly at the same place, same size, same angle and same light in the frame. Everything else is replaced by one perfectly flat, uniform, pure white background: no room, no floor, no rug, no shadow, no sofa, no plant. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "meubles-21",
+  "image": "salon.png",
+  "consigne": "Keep only the blue velvet armchair and the round walnut coffee table with its books and vase from this photograph, exactly at the same place, same size, same angle and same light in the frame. Everything else is replaced by one perfectly flat, uniform, pure white background: no room, no floor, no rug, no shadow, no sofa, no plant. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "meubles-42",
+  "image": "salon.png",
+  "consigne": "Keep only the blue velvet armchair and the round walnut coffee table with its books and vase from this photograph, exactly at the same place, same size, same angle and same light in the frame. Everything else is replaced by one perfectly flat, uniform, pure white background: no room, no floor, no rug, no shadow, no sofa, no plant. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 42,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "branche-7",
+  "image": "salon.png",
+  "consigne": "Close-up of two fresh olive branches with silvery green leaves, coming in from the right edge and the lower right corner of the frame and reaching at most one third of the width, lit by the same soft morning sun from the left as in the reference photograph. The branches are cut by the right and bottom edges of the frame. All the rest is one perfectly flat, uniform, pure white background: no room, no furniture, no pot, no shadow. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "branche-21",
+  "image": "salon.png",
+  "consigne": "Close-up of two fresh olive branches with silvery green leaves, coming in from the right edge and the lower right corner of the frame and reaching at most one third of the width, lit by the same soft morning sun from the left as in the reference photograph. The branches are cut by the right and bottom edges of the frame. All the rest is one perfectly flat, uniform, pure white background: no room, no furniture, no pot, no shadow. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "branche-42",
+  "image": "salon.png",
+  "consigne": "Close-up of two fresh olive branches with silvery green leaves, coming in from the right edge and the lower right corner of the frame and reaching at most one third of the width, lit by the same soft morning sun from the left as in the reference photograph. The branches are cut by the right and bottom edges of the frame. All the rest is one perfectly flat, uniform, pure white background: no room, no furniture, no pot, no shadow. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 42,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-7",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Show this very room years earlier, before its renovation, empty and neglected: remove all the furniture, the rug, the plant and the curtains. Cracked plaster and peeling old wallpaper on the walls, yellowed chipped paint on the mouldings, dull grey dusty worn herringbone floor, stained old fireplace, dirty old window frame, one aluminium stepladder against the wall, cold grey daylight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 7,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-21",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Show this very room years earlier, before its renovation, empty and neglected: remove all the furniture, the rug, the plant and the curtains. Cracked plaster and peeling old wallpaper on the walls, yellowed chipped paint on the mouldings, dull grey dusty worn herringbone floor, stained old fireplace, dirty old window frame, one aluminium stepladder against the wall, cold grey daylight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 21,
+  "modele": "Q8_0"
+ },
+ {
+  "id": "avant-42",
+  "image": "salon.png",
+  "consigne": "Keep exactly the same camera, framing, perspective and pixel position of the room: the same tall window with its balcony railing, the same curtains, the same wall mouldings and chair rail, the same herringbone floor direction, the same fireplace. Nothing in the room itself moves, no crop, no zoom. Show this very room years earlier, before its renovation, empty and neglected: remove all the furniture, the rug, the plant and the curtains. Cracked plaster and peeling old wallpaper on the walls, yellowed chipped paint on the mouldings, dull grey dusty worn herringbone floor, stained old fireplace, dirty old window frame, one aluminium stepladder against the wall, cold grey daylight. Real photograph by a professional interior photographer, natural colours, fine detail. No text, no logo, no people.",
+  "l": 1024,
+  "h": 1024,
+  "graine": 42,
+  "modele": "Q8_0"
+ }
+]
